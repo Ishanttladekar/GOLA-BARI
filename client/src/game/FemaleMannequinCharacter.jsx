@@ -102,6 +102,7 @@ export default function FemaleMannequinCharacter({
 }) {
   const [assets, setAssets] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [poseReady, setPoseReady] = useState(false);
 
   const rootGroupRef = useRef(null);
   const mixerRef = useRef(null);
@@ -195,7 +196,7 @@ export default function FemaleMannequinCharacter({
     }
     actionsRef.current = actions;
 
-    // Immediately activate Idle and step mixer once so frame 1 is NOT a T-pose!
+    // Immediately activate Idle and step mixer once BEFORE revealing mesh (ZERO rest-pose flash!)
     const idleAction = actions['Idle'] || actions['Walk'] || Object.values(actions)[0];
     if (idleAction) {
       idleAction.reset();
@@ -203,29 +204,36 @@ export default function FemaleMannequinCharacter({
       idleAction.setEffectiveWeight(1);
       idleAction.setEffectiveTimeScale(1);
       idleAction.play();
-      mixer.update(0.016);
+      mixer.update(0.05);
       currentStateRef.current = idleAction.getClip()?.name || 'Idle';
     }
+    setPoseReady(true);
 
     rightHandRef.current = findBone(model, 'hand_r');
 
     const onFinished = (e) => {
       if (e.action === actions['Overhand throw']) {
         isThrowingRef.current = false;
-        actions['Overhand throw']?.fadeOut(0.14);
         const resumeKey =
           currentStateRef.current && !ONE_SHOT_CLIPS.has(currentStateRef.current)
             ? currentStateRef.current
             : 'Idle';
-        actions[resumeKey]?.reset().fadeIn(0.14).play();
+        const resume = actions[resumeKey] || actions['Idle'];
+        if (resume) {
+          resume.reset().setEffectiveWeight(1).play();
+          e.action.crossFadeTo(resume, 0.08, false);
+        }
       } else if (e.action === actions['Hit']) {
         isHitRef.current = false;
-        actions['Hit']?.fadeOut(0.14);
         const resumeKey =
           currentStateRef.current && !ONE_SHOT_CLIPS.has(currentStateRef.current)
             ? currentStateRef.current
             : 'Idle';
-        actions[resumeKey]?.reset().fadeIn(0.14).play();
+        const resume = actions[resumeKey] || actions['Idle'];
+        if (resume) {
+          resume.reset().setEffectiveWeight(1).play();
+          e.action.crossFadeTo(resume, 0.08, false);
+        }
       }
     };
     mixer.addEventListener('finished', onFinished);
@@ -237,6 +245,7 @@ export default function FemaleMannequinCharacter({
       mixerRef.current = null;
       actionsRef.current = {};
       rightHandRef.current = null;
+      setPoseReady(false);
     };
   }, [model, assets]);
 
@@ -341,11 +350,14 @@ export default function FemaleMannequinCharacter({
 
       if (actions[desired] && (desired !== currentStateRef.current || justTookOff)) {
         const prev = currentStateRef.current ? actions[currentStateRef.current] : null;
-        if (prev && prev !== actions[desired]) prev.fadeOut(0.08);
-        actions[desired].reset();
-        actions[desired].enabled = true;
-        actions[desired].setEffectiveWeight(1);
-        actions[desired].fadeIn(0.08).play();
+        const next = actions[desired];
+        next.reset();
+        next.enabled = true;
+        next.setEffectiveWeight(1);
+        next.play();
+        if (prev && prev !== next) {
+          prev.crossFadeTo(next, 0.08, false);
+        }
         currentStateRef.current = desired;
       }
 
@@ -499,8 +511,8 @@ export default function FemaleMannequinCharacter({
         </mesh>
       )}
 
-      {/* Complete 11-Animation Female Mannequin Model */}
-      <primitive object={model} />
+      {/* Complete 11-Animation Female Mannequin Model (hidden until Idle pose is evaluated) */}
+      <primitive object={model} visible={poseReady} />
 
       {/* Properly sized palm snowball following `hand_r` smoothly in useFrame */}
       <mesh ref={snowballRef} position={[0, 1, 0]}>

@@ -149,6 +149,7 @@ export default function MixamoCharacter({
 }) {
   const [assets, setAssets] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [poseReady, setPoseReady] = useState(false);
 
   const mixerRef = useRef(null);
   const actionsRef = useRef({});
@@ -237,16 +238,17 @@ export default function MixamoCharacter({
     Object.entries(extraClipsCache).forEach(([k, c]) => registerClip(k, c));
     actionsRef.current = actions;
 
-    // Start in Standing Idle & evaluate immediately so frame 1 is never T-pose
+    // Start in Standing Idle & evaluate immediately BEFORE revealing mesh (zero rest-pose flash!)
     if (actions.idle) {
       actions.idle.reset().setEffectiveWeight(1).play();
-      mixer.update(0.016);
+      mixer.update(0.05);
       currentStateRef.current = 'idle';
     } else if (actions.run) {
       actions.run.reset().setEffectiveWeight(1).play();
-      mixer.update(0.016);
+      mixer.update(0.05);
       currentStateRef.current = 'run';
     }
+    setPoseReady(true);
 
     // Lazily stream remaining 8 directional clips in background
     preloadExtraClips((key, clip) => {
@@ -258,12 +260,14 @@ export default function MixamoCharacter({
     const onFinished = (e) => {
       if (e.action === actions.throw) {
         isThrowingRef.current = false;
-        actions.throw?.fadeOut(0.14);
         const resumeKey = currentStateRef.current && currentStateRef.current !== 'throw'
           ? currentStateRef.current
           : 'idle';
         const resume = actions[resumeKey] || actions.idle;
-        resume?.reset().fadeIn(0.14).play();
+        if (resume) {
+          resume.reset().setEffectiveWeight(1).play();
+          e.action.crossFadeTo(resume, 0.08, false);
+        }
       }
     };
     mixer.addEventListener('finished', onFinished);
@@ -358,8 +362,11 @@ export default function MixamoCharacter({
 
       if (actions[desired] && (desired !== currentStateRef.current || justTookOff)) {
         const prev = currentStateRef.current ? actions[currentStateRef.current] : null;
-        if (prev && prev !== actions[desired]) prev.fadeOut(0.08);
-        actions[desired].reset().fadeIn(0.08).play();
+        const next = actions[desired];
+        next.reset().setEffectiveWeight(1).play();
+        if (prev && prev !== next) {
+          prev.crossFadeTo(next, 0.08, false);
+        }
         currentStateRef.current = desired;
       }
 
@@ -500,8 +507,8 @@ export default function MixamoCharacter({
         </mesh>
       )}
 
-      {/* Full 12-Animation Mixamo Human Model */}
-      <primitive object={model} />
+      {/* Full 12+ Animation Mixamo Human Model (hidden until Idle pose is evaluated) */}
+      <primitive object={model} visible={poseReady} />
 
       {/* Snowball attached directly to real Mixamo RightHand bone */}
       <mesh ref={snowballRef}>
