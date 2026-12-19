@@ -304,7 +304,7 @@ export default function MixamoCharacter({
     });
     throwAction.reset();
     throwAction.setEffectiveWeight(1);
-    throwAction.timeScale = 1.85; // crisp, snappy PUBG-style throw
+    throwAction.timeScale = 2.8; // quick, instant PUBG-style throw
     throwAction.fadeIn(0.08).play();
   }, [throwAnimTime, alive]);
 
@@ -387,7 +387,7 @@ export default function MixamoCharacter({
     if (isThrowingRef.current && throwAction && throwAction.getClip()) {
       const duration = Math.max(0.01, throwAction.getClip().duration);
       const progress = throwAction.time / duration;
-      const RELEASE_AT = 0.42;
+      const RELEASE_AT = 0.18;
 
       if (progress >= RELEASE_AT && lastReleaseTimeRef.current !== throwAnimTime) {
         lastReleaseTimeRef.current = throwAnimTime;

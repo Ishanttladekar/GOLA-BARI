@@ -210,7 +210,7 @@ export default function PlayerController({
 
   const triggerThrow = () => {
     const now = performance.now();
-    if (now - lastThrowTime.current < Math.max(WEAPON_CONFIG.SNOWBALL_COOLDOWN_MS, 480)) return;
+    if (now - lastThrowTime.current < WEAPON_CONFIG.SNOWBALL_COOLDOWN_MS) return;
     if (!rbRef.current || !alive) return;
     if (ammoRef.current <= 0) return;
 
