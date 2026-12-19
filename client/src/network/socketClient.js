@@ -1,0 +1,16 @@
+import { io } from 'socket.io-client';
+
+const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
+
+let sessionId = sessionStorage.getItem('gola_session_id');
+if (!sessionId) {
+  sessionId = `sess_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+  sessionStorage.setItem('gola_session_id', sessionId);
+}
+
+export const getSessionId = () => sessionId;
+
+export const socket = io(SERVER_URL, {
+  autoConnect: false,
+  transports: ['websocket', 'polling'],
+});

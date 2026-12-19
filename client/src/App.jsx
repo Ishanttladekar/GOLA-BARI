@@ -1,0 +1,422 @@
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { socket, getSessionId } from './network/socketClient.js';
+import GameScene from './game/GameScene.jsx';
+import GameHUD from './ui/GameHUD.jsx';
+import {
+  MainMenuScreen,
+  ModeSelectScreen,
+  RoomChoiceScreen,
+  LobbyScreen,
+  LoadingScreen,
+  PauseModal,
+  ResultsScreen,
+} from './ui/Menus.jsx';
+import { soundEngine } from './audio/soundEngine.js';
+import { MATCH_CONFIG, WEAPON_CONFIG } from '@shared/constants.js';
+
+export default function App() {
+  const [screen, setScreen] = useState('menu'); // menu | mode | room | lobby | loading | playing | results
+  const [playerName, setPlayerName] = useState('SnowNinja');
+  const [selectedMode, setSelectedMode] = useState('1v1');
+  const [selectedVariant, setSelectedVariant] = useState('yuki');
+  const [roomCodeInput, setRoomCodeInput] = useState('');
+  const [room, setRoom] = useState(null);
+  const [queueInfo, setQueueInfo] = useState(null);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [devTestMode, setDevTestMode] = useState(false);
+
+  // Match state
+  const [matchState, setMatchState] = useState(null);
+  const [spawnPos, setSpawnPos] = useState({ x: 0, y: 1, z: -32, yaw: 0 });
+  const [isPaused, setIsPaused] = useState(false);
+  const [isAiming, setIsAiming] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [hitMarker, setHitMarker] = useState(null); // 'head' | 'body' | null
+  const [eliminatedBy, setEliminatedBy] = useState(null);
+  const [results, setResults] = useState(null);
+  const [impacts, setImpacts] = useState([]);
+  const [nearPowerup, setNearPowerup] = useState(false);
+
+  const projectilesRef = useRef([]);
+  const lastNetSendRef = useRef(0);
+  const touchInputRef = useRef({
+    moveX: 0,
+    moveY: 0,
+    lookDeltaX: 0,
+    lookDeltaY: 0,
+    jump: false,
+    sprint: false,
+    triggerThrow: null,
+  });
+
+  const isTouchDevice =
+    typeof window !== 'undefined' &&
+    ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+
+  const addImpact = useCallback((position, color = '#ffffff') => {
+    const id = `imp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    setImpacts((prev) => [...prev.slice(-16), { id, position, color }]);
+    setTimeout(() => {
+      setImpacts((prev) => prev.filter((item) => item.id !== id));
+    }, 450);
+  }, []);
+
+  // Check server devTestMode
+  useEffect(() => {
+    const url = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
+    fetch(`${url}/health`)
+      .then((r) => r.json())
+      .then((d) => setDevTestMode(!!d.devTestMode))
+      .catch(() => {});
+  }, []);
+
+  // Connect Socket.IO & bind listeners
+  useEffect(() => {
+    socket.connect();
+
+    socket.on('room_updated', (data) => {
+      setRoom(data);
+    });
+
+    socket.on('queue_joined', (info) => {
+      setQueueInfo(info);
+    });
+
+    socket.on('match_started', (state) => {
+      setQueueInfo(null);
+      setErrorMsg('');
+      setResults(null);
+      setEliminatedBy(null);
+      setIsPaused(false);
+      projectilesRef.current = [];
+      setMatchState(state);
+      const me = state.players.find((p) => p.id === socket.id);
+      if (me) {
+        setSpawnPos({ x: me.x, y: me.y, z: me.z, yaw: me.yaw || 0 });
+      }
+      setScreen('loading');
+      setTimeout(() => setScreen('playing'), 900);
+    });
+
+    socket.on('match_state', (state) => {
+      setMatchState(state);
+    });
+
+    socket.on('snowball_spawned', (sb) => {
+      if (sb.ownerId === socket.id) return;
+      projectilesRef.current.push({
+        ...sb,
+        createdAt: performance.now(),
+      });
+    });
+
+    socket.on('snowball_hit', (hit) => {
+      addImpact({ x: hit.x, y: hit.y, z: hit.z }, hit.isHeadshot ? '#facc15' : '#ffffff');
+      if (hit.attackerId === socket.id) {
+        soundEngine.playHit(hit.isHeadshot);
+        setHitMarker(hit.isHeadshot ? 'head' : 'body');
+        setTimeout(() => setHitMarker(null), 500);
+      } else if (hit.targetId === socket.id) {
+        soundEngine.playHit(false);
+      }
+    });
+
+    socket.on('player_eliminated', (ev) => {
+      if (ev.victimId === socket.id) {
+        setEliminatedBy(ev);
+        soundEngine.playElimination();
+      } else if (ev.attackerId === socket.id) {
+        soundEngine.playElimination();
+      }
+    });
+
+    socket.on('player_respawned', (sp) => {
+      setEliminatedBy(null);
+      setSpawnPos({ x: sp.x, y: sp.y, z: sp.z, yaw: sp.yaw || 0 });
+    });
+
+    socket.on('powerup_collected', (ev) => {
+      if (ev.playerId === socket.id) {
+        soundEngine.playPickup();
+      }
+    });
+
+    socket.on('match_ended', (res) => {
+      if (document.pointerLockElement) {
+        document.exitPointerLock?.();
+      }
+      setResults(res);
+      setScreen('results');
+    });
+
+    return () => {
+      socket.off('room_updated');
+      socket.off('queue_joined');
+      socket.off('match_started');
+      socket.off('match_state');
+      socket.off('snowball_spawned');
+      socket.off('snowball_hit');
+      socket.off('player_eliminated');
+      socket.off('player_respawned');
+      socket.off('powerup_collected');
+      socket.off('match_ended');
+      socket.disconnect();
+    };
+  }, [addImpact]);
+
+  // Esc key for Pause Menu during gameplay
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.code === 'Escape' && screen === 'playing') {
+        setIsPaused((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [screen]);
+
+  const handleCreateRoom = () => {
+    setErrorMsg('');
+    socket.emit(
+      'create_room',
+      { playerName, mode: selectedMode, variant: selectedVariant, sessionId: getSessionId() },
+      (res) => {
+        if (res?.error) setErrorMsg(res.error);
+        else setScreen('lobby');
+      }
+    );
+  };
+
+  const handleJoinRoom = () => {
+    if (!roomCodeInput.trim()) {
+      setErrorMsg('Please enter a room code.');
+      return;
+    }
+    setErrorMsg('');
+    socket.emit(
+      'join_room',
+      { code: roomCodeInput, playerName, variant: selectedVariant, sessionId: getSessionId() },
+      (res) => {
+        if (res?.error) setErrorMsg(res.error);
+        else setScreen('lobby');
+      }
+    );
+  };
+
+  const handleJoinQueue = () => {
+    setErrorMsg('');
+    socket.emit(
+      'join_queue',
+      { playerName, mode: selectedMode, variant: selectedVariant, sessionId: getSessionId() },
+      (res) => {
+        if (res?.error) setErrorMsg(res.error);
+      }
+    );
+  };
+
+  const handleCancelQueue = () => {
+    socket.emit('leave_queue');
+    setQueueInfo(null);
+  };
+
+  const handleSelectVariant = (v) => {
+    setSelectedVariant(v);
+    socket.emit('update_variant', v);
+  };
+
+  const handleStartMatch = () => {
+    setErrorMsg('');
+    socket.emit('start_match', room?.code, (res) => {
+      if (res?.error) setErrorMsg(res.error);
+    });
+  };
+
+  const handleLeaveRoom = () => {
+    socket.emit('leave_room');
+    setRoom(null);
+    setMatchState(null);
+    setIsPaused(false);
+    setScreen('mode');
+  };
+
+  const handleThrowSnowball = useCallback(
+    (origin, dir) => {
+      soundEngine.playThrow();
+      const localTeam = matchState?.players?.find((p) => p.id === socket.id)?.team || 'blue';
+      projectilesRef.current.push({
+        id: `local_${Date.now()}_${Math.random()}`,
+        ownerId: socket.id,
+        team: localTeam,
+        x: origin.x,
+        y: origin.y,
+        z: origin.z,
+        vx: dir.x * WEAPON_CONFIG.SNOWBALL_SPEED,
+        vy: dir.y * WEAPON_CONFIG.SNOWBALL_SPEED,
+        vz: dir.z * WEAPON_CONFIG.SNOWBALL_SPEED,
+        createdAt: performance.now(),
+      });
+      socket.emit('throw_snowball', { origin, dir });
+    },
+    [matchState]
+  );
+
+  const handlePositionUpdate = useCallback(
+    (data) => {
+      if (data.isMoving && data.isGrounded && data.now - data.lastFootstepTime.current > 320) {
+        data.lastFootstepTime.current = data.now;
+        const me = matchState?.players?.find((p) => p.id === socket.id);
+        soundEngine.playFootstep(!!me?.isSkating);
+      }
+
+      if (matchState?.powerup?.active) {
+        const d = Math.hypot(data.x - matchState.powerup.x, data.z - matchState.powerup.z);
+        setNearPowerup(d <= MATCH_CONFIG.SKATING_PICKUP_RADIUS);
+      } else {
+        setNearPowerup(false);
+      }
+
+      if (data.now - lastNetSendRef.current >= 33) {
+        lastNetSendRef.current = data.now;
+        socket.emit('player_state', {
+          x: data.x,
+          y: data.y,
+          z: data.z,
+          yaw: data.yaw,
+          pitch: data.pitch,
+          isMoving: data.isMoving,
+          isSprinting: data.isSprinting,
+          isGrounded: data.isGrounded,
+        });
+      }
+    },
+    [matchState]
+  );
+
+  const handleInteractPickup = useCallback(() => {
+    socket.emit('pickup_powerup');
+  }, []);
+
+  const toggleMute = () => {
+    setMuted((m) => {
+      const next = !m;
+      soundEngine.setMuted(next);
+      return next;
+    });
+  };
+
+  if (screen === 'menu') {
+    return (
+      <MainMenuScreen
+        playerName={playerName}
+        setPlayerName={setPlayerName}
+        onPlay={() => setScreen('mode')}
+      />
+    );
+  }
+
+  if (screen === 'mode') {
+    return (
+      <ModeSelectScreen
+        selectedMode={selectedMode}
+        setSelectedMode={setSelectedMode}
+        onNext={() => setScreen('room')}
+        onBack={() => setScreen('menu')}
+      />
+    );
+  }
+
+  if (screen === 'room') {
+    return (
+      <RoomChoiceScreen
+        selectedMode={selectedMode}
+        roomCodeInput={roomCodeInput}
+        setRoomCodeInput={setRoomCodeInput}
+        queueInfo={queueInfo}
+        errorMsg={errorMsg}
+        onCreateRoom={handleCreateRoom}
+        onJoinRoom={handleJoinRoom}
+        onJoinQueue={handleJoinQueue}
+        onCancelQueue={handleCancelQueue}
+        onBack={() => setScreen('mode')}
+      />
+    );
+  }
+
+  if (screen === 'lobby') {
+    return (
+      <LobbyScreen
+        room={room}
+        myId={socket.id}
+        selectedVariant={selectedVariant}
+        onSelectVariant={handleSelectVariant}
+        devTestMode={devTestMode}
+        onFillBots={() => socket.emit('dev_fill_bots', room?.code)}
+        onStartMatch={handleStartMatch}
+        onLeaveRoom={handleLeaveRoom}
+        errorMsg={errorMsg}
+      />
+    );
+  }
+
+  if (screen === 'loading') {
+    return <LoadingScreen />;
+  }
+
+  if (screen === 'results') {
+    return (
+      <ResultsScreen
+        results={results}
+        isHost={room?.hostId === socket.id}
+        onRematch={() => socket.emit('rematch', room?.code)}
+        onReturnLobby={handleLeaveRoom}
+      />
+    );
+  }
+
+  const localPlayer = matchState?.players?.find((p) => p.id === socket.id);
+  const remotePlayers = (matchState?.players || []).filter((p) => p.id !== socket.id);
+
+  return (
+    <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
+      <GameScene
+        localPlayer={localPlayer}
+        remotePlayers={remotePlayers}
+        spawnPos={spawnPos}
+        powerup={matchState?.powerup}
+        projectilesRef={projectilesRef}
+        impacts={impacts}
+        onAddImpact={addImpact}
+        isPaused={isPaused}
+        onThrowSnowball={handleThrowSnowball}
+        onPositionUpdate={handlePositionUpdate}
+        onInteractPickup={handleInteractPickup}
+        touchInputRef={touchInputRef}
+        onAimChange={setIsAiming}
+      />
+
+      <GameHUD
+        scores={matchState?.scores}
+        timeRemainingSec={matchState?.timeRemainingSec}
+        localPlayer={localPlayer}
+        killFeed={matchState?.killFeed}
+        nearPowerup={nearPowerup}
+        isAiming={isAiming}
+        hitMarker={hitMarker}
+        eliminatedBy={eliminatedBy}
+        muted={muted}
+        onToggleMute={toggleMute}
+        onPause={() => setIsPaused(true)}
+        onPickup={handleInteractPickup}
+        touchInputRef={touchInputRef}
+        isTouchDevice={isTouchDevice}
+      />
+
+      {isPaused && (
+        <PauseModal
+          onResume={() => setIsPaused(false)}
+          onLeave={handleLeaveRoom}
+        />
+      )}
+    </div>
+  );
+}
