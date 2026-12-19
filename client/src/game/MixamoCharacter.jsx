@@ -304,8 +304,8 @@ export default function MixamoCharacter({
     });
     throwAction.reset();
     throwAction.setEffectiveWeight(1);
-    throwAction.timeScale = 2.8; // quick, instant PUBG-style throw
-    throwAction.fadeIn(0.08).play();
+    throwAction.timeScale = 3.6; // ultra-fast snappy throw
+    throwAction.fadeIn(0.05).play();
   }, [throwAnimTime, alive]);
 
   useFrame((_, rawDelta) => {
@@ -358,24 +358,26 @@ export default function MixamoCharacter({
 
       if (actions[desired] && (desired !== currentStateRef.current || justTookOff)) {
         const prev = currentStateRef.current ? actions[currentStateRef.current] : null;
-        if (prev && prev !== actions[desired]) prev.fadeOut(0.14);
-        actions[desired].reset().fadeIn(0.14).play();
+        if (prev && prev !== actions[desired]) prev.fadeOut(0.08);
+        actions[desired].reset().fadeIn(0.08).play();
         currentStateRef.current = desired;
       }
 
-      // Fine-tune speed
+      // Fine-tune speed (snappy, fast PUBG-style responsiveness)
       const active = actions[currentStateRef.current];
       if (active) {
         if (currentStateRef.current === 'crawl') {
-          active.timeScale = isMoving ? (moveForward < -0.15 ? -0.9 : 1.0) : 0.04;
+          active.timeScale = isMoving ? (moveForward < -0.15 ? -1.25 : 1.35) : 0.04;
         } else if ((isAiming || isCrouching) && !isMoving && currentStateRef.current === 'crouchWalk') {
-          active.timeScale = 0.04; // holds crouch stance if crouchIdle still loading
+          active.timeScale = 0.04;
         } else if (currentStateRef.current === 'sprint') {
-          active.timeScale = isSkating ? 1.25 : 1.05;
+          active.timeScale = isSkating ? 1.6 : 1.42;
         } else if (currentStateRef.current === 'jump') {
-          active.timeScale = 1.2;
+          active.timeScale = 1.6;
+        } else if (currentStateRef.current === 'idle') {
+          active.timeScale = 1.1;
         } else {
-          active.timeScale = 1.0;
+          active.timeScale = 1.35;
         }
       }
     }
@@ -387,7 +389,7 @@ export default function MixamoCharacter({
     if (isThrowingRef.current && throwAction && throwAction.getClip()) {
       const duration = Math.max(0.01, throwAction.getClip().duration);
       const progress = throwAction.time / duration;
-      const RELEASE_AT = 0.18;
+      const RELEASE_AT = 0.15;
 
       if (progress >= RELEASE_AT && lastReleaseTimeRef.current !== throwAnimTime) {
         lastReleaseTimeRef.current = throwAnimTime;

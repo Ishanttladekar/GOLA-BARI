@@ -248,8 +248,8 @@ export default function FemaleMannequinCharacter({
     throwAction.reset();
     throwAction.enabled = true;
     throwAction.setEffectiveWeight(1);
-    throwAction.timeScale = 2.8;
-    throwAction.fadeIn(0.08).play();
+    throwAction.timeScale = 3.6;
+    throwAction.fadeIn(0.05).play();
   }, [throwAnimTime, alive]);
 
   // Trigger real `Hit` reaction when health drops
@@ -266,8 +266,8 @@ export default function FemaleMannequinCharacter({
         hitAction.reset();
         hitAction.enabled = true;
         hitAction.setEffectiveWeight(1);
-        hitAction.timeScale = 1.5;
-        hitAction.fadeIn(0.06).play();
+        hitAction.timeScale = 1.9;
+        hitAction.fadeIn(0.05).play();
       }
     }
   }, [health, alive]);
@@ -287,8 +287,8 @@ export default function FemaleMannequinCharacter({
         deathAction.reset();
         deathAction.enabled = true;
         deathAction.setEffectiveWeight(1);
-        deathAction.timeScale = 1.25;
-        deathAction.fadeIn(0.12).play();
+        deathAction.timeScale = 1.6;
+        deathAction.fadeIn(0.08).play();
       }
       currentStateRef.current = 'Death';
     } else if (alive && isDeadRef.current) {
@@ -332,11 +332,11 @@ export default function FemaleMannequinCharacter({
 
       if (actions[desired] && (desired !== currentStateRef.current || justTookOff)) {
         const prev = currentStateRef.current ? actions[currentStateRef.current] : null;
-        if (prev && prev !== actions[desired]) prev.fadeOut(0.15);
+        if (prev && prev !== actions[desired]) prev.fadeOut(0.08);
         actions[desired].reset();
         actions[desired].enabled = true;
         actions[desired].setEffectiveWeight(1);
-        actions[desired].fadeIn(0.15).play();
+        actions[desired].fadeIn(0.08).play();
         currentStateRef.current = desired;
       }
 
@@ -345,13 +345,15 @@ export default function FemaleMannequinCharacter({
         if ((isAiming || isCrouching) && !isMoving && currentStateRef.current === 'Crouch walk') {
           active.timeScale = 0.04;
         } else if (currentStateRef.current === 'Walk' && moveForward < -0.15) {
-          active.timeScale = -1.1;
+          active.timeScale = -1.45;
         } else if (currentStateRef.current === 'Sprint') {
-          active.timeScale = isSkating ? 1.25 : 1.05;
+          active.timeScale = isSkating ? 1.6 : 1.42;
         } else if (currentStateRef.current === 'Jump takeoff') {
-          active.timeScale = 1.25;
+          active.timeScale = 1.6;
+        } else if (currentStateRef.current === 'Idle') {
+          active.timeScale = 1.1;
         } else {
-          active.timeScale = 1.0;
+          active.timeScale = 1.35;
         }
       }
     }
@@ -375,7 +377,7 @@ export default function FemaleMannequinCharacter({
     if (alive && isThrowingRef.current && throwAction && throwAction.getClip()) {
       const duration = Math.max(0.01, throwAction.getClip().duration);
       const progress = throwAction.time / duration;
-      const RELEASE_AT = 0.18;
+      const RELEASE_AT = 0.15;
 
       if (progress >= RELEASE_AT && lastReleaseTimeRef.current !== throwAnimTime) {
         lastReleaseTimeRef.current = throwAnimTime;
