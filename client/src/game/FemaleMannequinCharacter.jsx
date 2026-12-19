@@ -9,7 +9,7 @@ import AnimeCharacter from './AnimeCharacter.jsx';
 
 const FEMALE_URL = '/models/female_pack/female-mannequin-pack.glb';
 
-// Shared module-level cache so all players/bots share one 2.45 MB download & parse
+// Shared module-level cache so all players/bots share one download & parse
 let femalePromise = null;
 
 function stripPelvisXZ(clip) {
@@ -42,7 +42,7 @@ function loadFemaleAssets() {
     const size = new THREE.Vector3();
     box.getSize(size);
 
-    const targetHeight = 1.76;
+    const targetHeight = 1.78;
     const scale = size.y > 0.01 ? targetHeight / size.y : 1;
     const offsetY = -box.min.y * scale;
 
@@ -57,11 +57,12 @@ function loadFemaleAssets() {
   return femalePromise;
 }
 
-function findRightHandBone(root) {
+function findBone(root, name) {
   let found = null;
+  const target = name.toLowerCase();
   root.traverse((obj) => {
     if (found || !obj.isBone) return;
-    if (obj.name.toLowerCase() === 'hand_r') {
+    if ((obj.name || '').toLowerCase() === target) {
       found = obj;
     }
   });
@@ -93,6 +94,7 @@ export default function FemaleMannequinCharacter({
   const [assets, setAssets] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
 
+  const rootGroupRef = useRef(null);
   const mixerRef = useRef(null);
   const actionsRef = useRef({});
   const currentStateRef = useRef(null);
@@ -105,7 +107,9 @@ export default function FemaleMannequinCharacter({
   const lastReleaseTimeRef = useRef(0);
   const rightHandRef = useRef(null);
   const snowballRef = useRef(null);
-  const tmpWorldPos = useRef(new THREE.Vector3());
+
+  const tmpHandWorld = useRef(new THREE.Vector3());
+  const tmpHandLocal = useRef(new THREE.Vector3());
 
   const toonGradient = useMemo(() => getToonGradient(), []);
   const teamColor = team === 'blue' ? '#2563eb' : '#e11d48';
@@ -126,7 +130,7 @@ export default function FemaleMannequinCharacter({
     };
   }, []);
 
-  // Clone skeleton & apply vibrant 2D-anime cel-shaded team materials
+  // Clone skeleton cleanly & apply crisp anime cel-shaded battle-suit materials
   const model = useMemo(() => {
     if (!assets) return null;
     const cloned = cloneSkeleton(assets.template);
@@ -161,16 +165,17 @@ export default function FemaleMannequinCharacter({
     return cloned;
   }, [assets, teamColor, toonGradient]);
 
-  // Setup AnimationMixer for all 11 clips + real `hand_r` snowball attachment
+  // Setup AnimationMixer & immediately evaluate Idle pose so she NEVER flashes T-pose!
   useEffect(() => {
     if (!model || !assets) return;
 
-    const mixer = new THREE.AnimationMixer(model);
+    const animRoot = findBone(model, 'root')?.parent || model;
+    const mixer = new THREE.AnimationMixer(animRoot);
     mixerRef.current = mixer;
 
     const actions = {};
     for (const [clipName, clip] of Object.entries(assets.clips)) {
-      const action = mixer.clipAction(clip);
+      const action = mixer.clipAction(clip, animRoot);
       if (ONE_SHOT_CLIPS.has(clipName)) {
         action.setLoop(THREE.LoopOnce, 1);
         action.clampWhenFinished = true;
@@ -181,10 +186,19 @@ export default function FemaleMannequinCharacter({
     }
     actionsRef.current = actions;
 
-    if (actions['Idle']) {
-      actions['Idle'].play();
-      currentStateRef.current = 'Idle';
+    // Immediately activate Idle and step mixer once so frame 1 is NOT a T-pose!
+    const idleAction = actions['Idle'] || actions['Walk'] || Object.values(actions)[0];
+    if (idleAction) {
+      idleAction.reset();
+      idleAction.enabled = true;
+      idleAction.setEffectiveWeight(1);
+      idleAction.setEffectiveTimeScale(1);
+      idleAction.play();
+      mixer.update(0.016);
+      currentStateRef.current = idleAction.getClip()?.name || 'Idle';
     }
+
+    rightHandRef.current = findBone(model, 'hand_r');
 
     const onFinished = (e) => {
       if (e.action === actions['Overhand throw']) {
@@ -207,27 +221,13 @@ export default function FemaleMannequinCharacter({
     };
     mixer.addEventListener('finished', onFinished);
 
-    // Attach snowball directly to real `hand_r` bone
-    const handBone = findRightHandBone(model);
-    rightHandRef.current = handBone;
-    const sb = snowballRef.current;
-    if (handBone && sb) {
-      handBone.add(sb);
-      const worldScale = new THREE.Vector3();
-      model.updateWorldMatrix(true, true);
-      handBone.getWorldScale(worldScale);
-      const s = Math.max(0.01, worldScale.x);
-      sb.scale.setScalar(1 / s);
-      sb.position.set(0, 0.06 / s, 0.04 / s);
-    }
-
     return () => {
       mixer.removeEventListener('finished', onFinished);
-      if (handBone && sb) handBone.remove(sb);
       mixer.stopAllAction();
-      mixer.uncacheRoot(model);
+      mixer.uncacheRoot(animRoot);
       mixerRef.current = null;
       actionsRef.current = {};
+      rightHandRef.current = null;
     };
   }, [model, assets]);
 
@@ -246,12 +246,13 @@ export default function FemaleMannequinCharacter({
       if (k !== 'Overhand throw' && k !== 'Death') act.fadeOut(0.08);
     });
     throwAction.reset();
+    throwAction.enabled = true;
     throwAction.setEffectiveWeight(1);
-    throwAction.timeScale = 1.85; // crisp, snappy PUBG-style throw
+    throwAction.timeScale = 1.85;
     throwAction.fadeIn(0.08).play();
   }, [throwAnimTime, alive]);
 
-  // Trigger real `Hit` reaction when health drops (without interrupting Death or Throw)
+  // Trigger real `Hit` reaction when health drops
   useEffect(() => {
     const prev = prevHealthRef.current;
     prevHealthRef.current = health;
@@ -263,6 +264,8 @@ export default function FemaleMannequinCharacter({
           if (k !== 'Hit' && k !== 'Death') act.fadeOut(0.06);
         });
         hitAction.reset();
+        hitAction.enabled = true;
+        hitAction.setEffectiveWeight(1);
         hitAction.timeScale = 1.5;
         hitAction.fadeIn(0.06).play();
       }
@@ -282,6 +285,8 @@ export default function FemaleMannequinCharacter({
       });
       if (deathAction) {
         deathAction.reset();
+        deathAction.enabled = true;
+        deathAction.setEffectiveWeight(1);
         deathAction.timeScale = 1.25;
         deathAction.fadeIn(0.12).play();
       }
@@ -290,7 +295,7 @@ export default function FemaleMannequinCharacter({
       isDeadRef.current = false;
       deathAction?.fadeOut(0.15);
       if (actions['Idle']) {
-        actions['Idle'].reset().fadeIn(0.15).play();
+        actions['Idle'].reset().setEffectiveWeight(1).fadeIn(0.15).play();
         currentStateRef.current = 'Idle';
       }
     }
@@ -328,7 +333,10 @@ export default function FemaleMannequinCharacter({
       if (actions[desired] && (desired !== currentStateRef.current || justTookOff)) {
         const prev = currentStateRef.current ? actions[currentStateRef.current] : null;
         if (prev && prev !== actions[desired]) prev.fadeOut(0.15);
-        actions[desired].reset().fadeIn(0.15).play();
+        actions[desired].reset();
+        actions[desired].enabled = true;
+        actions[desired].setEffectiveWeight(1);
+        actions[desired].fadeIn(0.15).play();
         currentStateRef.current = desired;
       }
 
@@ -350,6 +358,18 @@ export default function FemaleMannequinCharacter({
 
     mixer.update(delta);
 
+    // Track right-hand bone position cleanly in local space (React StrictMode safe!)
+    const handBone = rightHandRef.current;
+    const sb = snowballRef.current;
+    const root = rootGroupRef.current;
+    if (handBone && sb && root) {
+      handBone.updateWorldMatrix(true, false);
+      handBone.getWorldPosition(tmpHandWorld.current);
+      tmpHandLocal.current.copy(tmpHandWorld.current);
+      root.worldToLocal(tmpHandLocal.current);
+      sb.position.copy(tmpHandLocal.current);
+    }
+
     // Exact snowball release event from real `hand_r` bone
     const throwAction = actions['Overhand throw'];
     if (alive && isThrowingRef.current && throwAction && throwAction.getClip()) {
@@ -359,23 +379,22 @@ export default function FemaleMannequinCharacter({
 
       if (progress >= RELEASE_AT && lastReleaseTimeRef.current !== throwAnimTime) {
         lastReleaseTimeRef.current = throwAnimTime;
-        const handBone = rightHandRef.current;
         if (onThrowRelease && handBone) {
           handBone.updateWorldMatrix(true, false);
-          handBone.getWorldPosition(tmpWorldPos.current);
+          handBone.getWorldPosition(tmpHandWorld.current);
           onThrowRelease({
-            x: tmpWorldPos.current.x,
-            y: tmpWorldPos.current.y,
-            z: tmpWorldPos.current.z,
+            x: tmpHandWorld.current.x,
+            y: tmpHandWorld.current.y,
+            z: tmpHandWorld.current.z,
           });
         }
       }
 
-      if (snowballRef.current) {
-        snowballRef.current.visible = progress < RELEASE_AT || progress > 0.88;
+      if (sb) {
+        sb.visible = progress < RELEASE_AT || progress > 0.88;
       }
-    } else if (snowballRef.current) {
-      snowballRef.current.visible = alive;
+    } else if (sb) {
+      sb.visible = alive;
     }
   });
 
@@ -405,7 +424,7 @@ export default function FemaleMannequinCharacter({
   }
 
   return (
-    <group>
+    <group ref={rootGroupRef}>
       {/* Overhead Name & Health Bar */}
       {showOverhead && name && alive && (
         <Html position={[0, 2.2, 0]} center distanceFactor={14} occlude={false}>
@@ -447,14 +466,14 @@ export default function FemaleMannequinCharacter({
 
       {/* Team ring under feet */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.035, 0]}>
-        <ringGeometry args={[0.42, 0.54, 24]} />
+        <ringGeometry args={[0.4, 0.52, 24]} />
         <meshBasicMaterial color={accentColor} transparent opacity={0.75} depthWrite={false} />
       </mesh>
 
       {/* Lightweight contact shadow disc */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
-        <circleGeometry args={[0.46, 16]} />
-        <meshBasicMaterial color="#0f172a" transparent opacity={0.28} depthWrite={false} />
+        <circleGeometry args={[0.44, 16]} />
+        <meshBasicMaterial color="#0f172a" transparent opacity={0.3} depthWrite={false} />
       </mesh>
 
       {/* Spawn protection aura */}
@@ -468,9 +487,9 @@ export default function FemaleMannequinCharacter({
       {/* Complete 11-Animation Female Mannequin Model */}
       <primitive object={model} />
 
-      {/* Snowball attached directly to real `hand_r` bone */}
-      <mesh ref={snowballRef}>
-        <sphereGeometry args={[0.11, 8, 8]} />
+      {/* Properly sized palm snowball following `hand_r` smoothly in useFrame */}
+      <mesh ref={snowballRef} position={[0, 1, 0]}>
+        <sphereGeometry args={[0.09, 8, 8]} />
         <meshToonMaterial color="#ffffff" gradientMap={toonGradient} />
       </mesh>
     </group>

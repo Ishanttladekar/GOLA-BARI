@@ -237,12 +237,14 @@ export default function MixamoCharacter({
     Object.entries(extraClipsCache).forEach(([k, c]) => registerClip(k, c));
     actionsRef.current = actions;
 
-    // Start in Standing Idle
+    // Start in Standing Idle & evaluate immediately so frame 1 is never T-pose
     if (actions.idle) {
-      actions.idle.play();
+      actions.idle.reset().setEffectiveWeight(1).play();
+      mixer.update(0.016);
       currentStateRef.current = 'idle';
     } else if (actions.run) {
-      actions.run.play();
+      actions.run.reset().setEffectiveWeight(1).play();
+      mixer.update(0.016);
       currentStateRef.current = 'run';
     }
 

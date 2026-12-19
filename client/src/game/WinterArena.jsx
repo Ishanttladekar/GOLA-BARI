@@ -211,17 +211,18 @@ function WinterArena() {
         <CuboidCollider args={[110, 0.5, 110]} position={[0, -0.5, 0]} />
       </RigidBody>
 
-      {/* Frozen water areas */}
+      {/* Frozen water areas with crisp anime ice rim */}
       {FROZEN_PONDS.map((pond) => (
-        <mesh
-          key={pond.id}
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[pond.x, 0.02, pond.z]}
-          receiveShadow
-        >
-          <circleGeometry args={[pond.radius, 24]} />
-          <meshToonMaterial color="#67c8ff" gradientMap={toonGradient} />
-        </mesh>
+        <group key={pond.id} position={[pond.x, 0.02, pond.z]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[pond.radius, 28]} />
+            <meshToonMaterial color="#5bc0f8" gradientMap={toonGradient} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}>
+            <ringGeometry args={[pond.radius - 0.35, pond.radius + 0.15, 28]} />
+            <meshBasicMaterial color="#e0f2fe" transparent opacity={0.85} />
+          </mesh>
+        </group>
       ))}
 
       {/* Small snow hills (gentle visual + walkable) */}
