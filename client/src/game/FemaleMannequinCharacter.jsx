@@ -8,6 +8,7 @@ import { getToonGradient } from './toonMaterial.js';
 import AnimeCharacter from './AnimeCharacter.jsx';
 
 const FEMALE_URL = '/models/female_pack/female-mannequin-pack.glb';
+const FEMALE_THROW_URL = '/models/female_pack/female-mannequin-overhand-throw.glb';
 
 // Shared module-level cache so all players/bots share one download & parse
 let femalePromise = null;
@@ -36,7 +37,10 @@ function loadFemaleAssets() {
   if (femalePromise) return femalePromise;
 
   const loader = new GLTFLoader();
-  femalePromise = loader.loadAsync(FEMALE_URL).then((gltf) => {
+  femalePromise = Promise.all([
+    loader.loadAsync(FEMALE_URL),
+    loader.loadAsync(FEMALE_THROW_URL).catch(() => null),
+  ]).then(([gltf, throwGltf]) => {
     const scene = gltf.scene;
     const box = new THREE.Box3().setFromObject(scene);
     const size = new THREE.Vector3();
@@ -49,6 +53,11 @@ function loadFemaleAssets() {
     const clips = {};
     for (const raw of gltf.animations || []) {
       clips[raw.name] = stripPelvisXZ(raw);
+    }
+    if (throwGltf?.animations?.length) {
+      const throwRaw =
+        throwGltf.animations.find((a) => /throw/i.test(a.name)) || throwGltf.animations[0];
+      clips['Overhand throw'] = stripPelvisXZ(throwRaw);
     }
 
     return { template: scene, scale, offsetY, clips };
