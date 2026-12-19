@@ -39,6 +39,9 @@ export default function App() {
 
   const projectilesRef = useRef([]);
   const lastNetSendRef = useRef(0);
+  const lastMatchUiUpdateRef = useRef(0);
+  const matchStateRef = useRef(null);
+  const nearPowerupRef = useRef(false);
   const touchInputRef = useRef({
     moveX: 0,
     moveY: 0,
@@ -88,6 +91,7 @@ export default function App() {
       setEliminatedBy(null);
       setIsPaused(false);
       projectilesRef.current = [];
+      matchStateRef.current = state;
       setMatchState(state);
       const me = state.players.find((p) => p.id === socket.id);
       if (me) {
@@ -98,7 +102,13 @@ export default function App() {
     });
 
     socket.on('match_state', (state) => {
-      setMatchState(state);
+      matchStateRef.current = state;
+      const now = performance.now();
+      // Throttle full-app React re-renders to ~12 Hz for buttery-smooth 60–120 FPS
+      if (now - lastMatchUiUpdateRef.current >= 80) {
+        lastMatchUiUpdateRef.current = now;
+        setMatchState(state);
+      }
     });
 
     socket.on('snowball_spawned', (sb) => {
@@ -240,64 +250,63 @@ export default function App() {
     setScreen('mode');
   };
 
-  const handleThrowSnowball = useCallback(
-    (origin, dir) => {
-      const me = matchState?.players?.find((p) => p.id === socket.id);
-      if (me && typeof me.ammo === 'number' && me.ammo <= 0) return;
+  const handleThrowSnowball = useCallback((origin, dir) => {
+    const latest = matchStateRef.current;
+    const me = latest?.players?.find((p) => p.id === socket.id);
+    if (me && typeof me.ammo === 'number' && me.ammo <= 0) return;
 
-      soundEngine.playThrow();
-      const localTeam = me?.team || 'blue';
-      projectilesRef.current.push({
-        id: `local_${Date.now()}_${Math.random()}`,
-        ownerId: socket.id,
-        team: localTeam,
-        x: origin.x,
-        y: origin.y,
-        z: origin.z,
-        vx: dir.x * WEAPON_CONFIG.SNOWBALL_SPEED,
-        vy: dir.y * WEAPON_CONFIG.SNOWBALL_SPEED,
-        vz: dir.z * WEAPON_CONFIG.SNOWBALL_SPEED,
-        createdAt: performance.now(),
+    soundEngine.playThrow();
+    const localTeam = me?.team || 'blue';
+    projectilesRef.current.push({
+      id: `local_${Date.now()}_${Math.random()}`,
+      ownerId: socket.id,
+      team: localTeam,
+      x: origin.x,
+      y: origin.y,
+      z: origin.z,
+      vx: dir.x * WEAPON_CONFIG.SNOWBALL_SPEED,
+      vy: dir.y * WEAPON_CONFIG.SNOWBALL_SPEED,
+      vz: dir.z * WEAPON_CONFIG.SNOWBALL_SPEED,
+      createdAt: performance.now(),
+    });
+    socket.emit('throw_snowball', { origin, dir });
+  }, []);
+
+  const handlePositionUpdate = useCallback((data) => {
+    const latest = matchStateRef.current;
+    if (data.isMoving && data.isGrounded && data.now - data.lastFootstepTime.current > 320) {
+      data.lastFootstepTime.current = data.now;
+      const me = latest?.players?.find((p) => p.id === socket.id);
+      soundEngine.playFootstep(!!me?.isSkating);
+    }
+
+    const nextNear = !!(
+      latest?.powerup?.active &&
+      Math.hypot(data.x - latest.powerup.x, data.z - latest.powerup.z) <=
+        MATCH_CONFIG.SKATING_PICKUP_RADIUS
+    );
+    if (nearPowerupRef.current !== nextNear) {
+      nearPowerupRef.current = nextNear;
+      setNearPowerup(nextNear);
+    }
+
+    if (data.now - lastNetSendRef.current >= 33) {
+      lastNetSendRef.current = data.now;
+      socket.emit('player_state', {
+        x: data.x,
+        y: data.y,
+        z: data.z,
+        yaw: data.yaw,
+        pitch: data.pitch,
+        isMoving: data.isMoving,
+        isSprinting: data.isSprinting,
+        isGrounded: data.isGrounded,
+        isAiming: !!data.isAiming,
+        moveForward: data.moveForward || 0,
+        moveRight: data.moveRight || 0,
       });
-      socket.emit('throw_snowball', { origin, dir });
-    },
-    [matchState]
-  );
-
-  const handlePositionUpdate = useCallback(
-    (data) => {
-      if (data.isMoving && data.isGrounded && data.now - data.lastFootstepTime.current > 320) {
-        data.lastFootstepTime.current = data.now;
-        const me = matchState?.players?.find((p) => p.id === socket.id);
-        soundEngine.playFootstep(!!me?.isSkating);
-      }
-
-      if (matchState?.powerup?.active) {
-        const d = Math.hypot(data.x - matchState.powerup.x, data.z - matchState.powerup.z);
-        setNearPowerup(d <= MATCH_CONFIG.SKATING_PICKUP_RADIUS);
-      } else {
-        setNearPowerup(false);
-      }
-
-      if (data.now - lastNetSendRef.current >= 33) {
-        lastNetSendRef.current = data.now;
-        socket.emit('player_state', {
-          x: data.x,
-          y: data.y,
-          z: data.z,
-          yaw: data.yaw,
-          pitch: data.pitch,
-          isMoving: data.isMoving,
-          isSprinting: data.isSprinting,
-          isGrounded: data.isGrounded,
-          isAiming: !!data.isAiming,
-          moveForward: data.moveForward || 0,
-          moveRight: data.moveRight || 0,
-        });
-      }
-    },
-    [matchState]
-  );
+    }
+  }, []);
 
   const handleInteractPickup = useCallback(() => {
     socket.emit('pickup_powerup');

@@ -1,7 +1,6 @@
 import React, { Suspense, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import { Sky } from '@react-three/drei';
 import { Physics } from '@react-three/rapier';
 import WinterArena from './WinterArena.jsx';
 import PlayerController from './PlayerController.jsx';
@@ -34,35 +33,24 @@ export default function GameScene({
 
   return (
     <Canvas
-      shadows
-      dpr={[1, 1.25]}
+      dpr={1}
       gl={{
-        antialias: true,
+        antialias: false,
         powerPreference: 'high-performance',
         toneMapping: THREE.NoToneMapping,
+        stencil: false,
       }}
-      camera={{ position: [0, 8, 12], fov: 60, near: 0.1, far: 250 }}
+      camera={{ position: [0, 8, 12], fov: 60, near: 0.1, far: 200 }}
     >
-      <color attach="background" args={['#9ad4ff']} />
-      <fog attach="fog" args={['#d8f0ff', 40, 135]} />
+      <color attach="background" args={['#93d1ff']} />
+      <fog attach="fog" args={['#d8f0ff', 42, 130]} />
 
-      <Sky sunPosition={[40, 35, -30]} turbidity={0.8} rayleigh={0.5} />
-      <ambientLight intensity={0.78} color="#eef6ff" />
+      <ambientLight intensity={0.85} color="#f0f7ff" />
       <hemisphereLight args={['#f0f9ff', '#93c5fd', 0.65]} />
       <directionalLight
         position={[35, 45, -25]}
         intensity={1.35}
         color="#fffbeb"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-near={1}
-        shadow-camera-far={125}
-        shadow-camera-left={-42}
-        shadow-camera-right={42}
-        shadow-camera-top={42}
-        shadow-camera-bottom={-42}
-        shadow-bias={-0.0005}
       />
 
       <Suspense fallback={null}>
@@ -103,7 +91,7 @@ export default function GameScene({
           onAddImpact={onAddImpact}
         />
 
-        <Snowfall count={320} />
+        <Snowfall count={180} />
       </Suspense>
     </Canvas>
   );

@@ -156,8 +156,8 @@ export default function MixamoCharacter({
 
     cloned.traverse((obj) => {
       if (obj.isMesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
+        obj.castShadow = false;
+        obj.receiveShadow = false;
         const lower = (obj.name || '').toLowerCase();
         // Give joints/secondary parts dark contrast if present, main body team color
         if (lower.includes('joint') || lower.includes('pants') || lower.includes('shoe')) {
@@ -373,6 +373,12 @@ export default function MixamoCharacter({
           <meshBasicMaterial color={accentColor} transparent opacity={0.22} wireframe />
         </mesh>
       )}
+
+      {/* Fast contact shadow disc (zero GPU shadow-map cost!) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+        <circleGeometry args={[0.52, 16]} />
+        <meshBasicMaterial color="#0f172a" transparent opacity={0.28} depthWrite={false} />
+      </mesh>
 
       {/* Real Mixamo Skinned Human Model */}
       <primitive object={model} />

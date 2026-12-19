@@ -194,7 +194,7 @@ function DistantMountains({ gradient }) {
   );
 }
 
-export default function WinterArena() {
+function WinterArena() {
   const half = ARENA_CONFIG.HALF_SIZE;
   const wallH = ARENA_CONFIG.WALL_HEIGHT;
   const wallT = ARENA_CONFIG.WALL_THICKNESS;
@@ -299,3 +299,5 @@ export default function WinterArena() {
     </group>
   );
 }
+
+export default React.memo(WinterArena);
