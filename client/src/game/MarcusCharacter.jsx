@@ -8,6 +8,7 @@ import { getToonGradient } from './toonMaterial.js';
 import AnimeCharacter from './AnimeCharacter.jsx';
 
 const MARCUS_URL = '/models/marcus-pack.glb';
+const MARCUS_RUN_URL = '/models/marcus-running.glb';
 
 // Shared module-level cache so all players/bots reuse one download & parse
 let marcusPromise = null;
@@ -36,7 +37,10 @@ function loadMarcusAssets() {
   if (marcusPromise) return marcusPromise;
 
   const loader = new GLTFLoader();
-  marcusPromise = loader.loadAsync(MARCUS_URL).then((gltf) => {
+  marcusPromise = Promise.all([
+    loader.loadAsync(MARCUS_URL),
+    loader.loadAsync(MARCUS_RUN_URL).catch(() => null),
+  ]).then(([gltf, runGltf]) => {
     const scene = gltf.scene;
     const box = new THREE.Box3().setFromObject(scene);
     const size = new THREE.Vector3();
@@ -49,6 +53,10 @@ function loadMarcusAssets() {
     const clips = {};
     for (const raw of gltf.animations || []) {
       clips[raw.name] = stripPelvisXZ(raw);
+    }
+    if (runGltf?.animations?.length) {
+      const runRaw = runGltf.animations.find((a) => /run/i.test(a.name)) || runGltf.animations[0];
+      clips['Running'] = stripPelvisXZ(runRaw);
     }
 
     return {
@@ -264,7 +272,12 @@ export default function MarcusCharacter({
       let desired = 'Idle';
       if (isAiming && isMoving) desired = 'Crouch walk';
       else if (isAiming) desired = 'Crouch';
-      else if (isMoving) desired = 'Walk';
+      else if (isMoving) {
+        desired =
+          (isSprinting || isSkating) && moveForward >= 0 && actions['Running']
+            ? 'Running'
+            : 'Walk';
+      }
 
       if (desired !== currentStateRef.current && actions[desired]) {
         const prev = currentStateRef.current ? actions[currentStateRef.current] : null;
@@ -273,13 +286,12 @@ export default function MarcusCharacter({
         currentStateRef.current = desired;
       }
 
-      // Smooth PUBG-style speed scaling on Walk / Crouch walk
+      // Smooth PUBG-style speed scaling on Running / Walk / Crouch walk
       const active = actions[currentStateRef.current];
-      if (active && currentStateRef.current === 'Walk') {
-        if (isSkating) active.timeScale = 1.25;
-        else if (isSprinting && moveForward >= 0) active.timeScale = 1.9;
-        else if (moveForward < -0.15) active.timeScale = -1.1;
-        else active.timeScale = 1.4;
+      if (active && currentStateRef.current === 'Running') {
+        active.timeScale = isSkating ? 1.25 : 1.08;
+      } else if (active && currentStateRef.current === 'Walk') {
+        active.timeScale = moveForward < -0.15 ? -1.1 : 1.35;
       } else if (active && currentStateRef.current === 'Crouch walk') {
         active.timeScale = moveForward < -0.15 ? -1.0 : 1.15;
       } else if (active) {
