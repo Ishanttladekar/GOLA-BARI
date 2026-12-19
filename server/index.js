@@ -15,13 +15,15 @@ import {
 
 const PORT = Number(process.env.PORT) || 3001;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+const IS_DEV = process.env.DEV_TEST_MODE === 'true';
+const CORS_ORIGIN = IS_DEV ? true : CLIENT_ORIGIN;
 
 const app = express();
-app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
+app.use(cors({ origin: CORS_ORIGIN, credentials: true }));
 app.use(express.json());
 
 app.get('/health', (_req, res) => {
-  res.json({ ok: true, devTestMode: process.env.DEV_TEST_MODE === 'true' });
+  res.json({ ok: true, devTestMode: IS_DEV });
 });
 
 app.get('/api/matches', async (_req, res) => {
@@ -32,7 +34,7 @@ app.get('/api/matches', async (_req, res) => {
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: CLIENT_ORIGIN,
+    origin: CORS_ORIGIN,
     methods: ['GET', 'POST'],
   },
 });
@@ -129,7 +131,7 @@ io.on('connection', (socket) => {
 });
 
 connectDB().then(() => {
-  server.listen(PORT, () => {
-    console.log(`[Server] GOLA BAARI running on http://localhost:${PORT}`);
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`[Server] GOLA BAARI running on http://localhost:${PORT} (LAN enabled)`);
   });
 });

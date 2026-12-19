@@ -1,4 +1,5 @@
 import React, { Suspense, useRef } from 'react';
+import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { Sky } from '@react-three/drei';
 import { Physics } from '@react-three/rapier';
@@ -34,28 +35,34 @@ export default function GameScene({
   return (
     <Canvas
       shadows
-      dpr={[1, 1.75]}
+      dpr={[1, 1.25]}
+      gl={{
+        antialias: true,
+        powerPreference: 'high-performance',
+        toneMapping: THREE.NoToneMapping,
+      }}
       camera={{ position: [0, 8, 12], fov: 60, near: 0.1, far: 250 }}
     >
-      <color attach="background" args={['#b8dcff']} />
-      <fog attach="fog" args={['#cce6ff', 35, 130]} />
+      <color attach="background" args={['#9ad4ff']} />
+      <fog attach="fog" args={['#d8f0ff', 40, 135]} />
 
-      <Sky sunPosition={[40, 35, -30]} turbidity={1.2} rayleigh={0.8} />
-      <ambientLight intensity={0.65} color="#dbeafe" />
-      <hemisphereLight args={['#e0f2fe', '#94a3b8', 0.6]} />
+      <Sky sunPosition={[40, 35, -30]} turbidity={0.8} rayleigh={0.5} />
+      <ambientLight intensity={0.78} color="#eef6ff" />
+      <hemisphereLight args={['#f0f9ff', '#93c5fd', 0.65]} />
       <directionalLight
         position={[35, 45, -25]}
-        intensity={1.5}
-        color="#fff7ed"
+        intensity={1.35}
+        color="#fffbeb"
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
         shadow-camera-near={1}
-        shadow-camera-far={130}
-        shadow-camera-left={-45}
-        shadow-camera-right={45}
-        shadow-camera-top={45}
-        shadow-camera-bottom={-45}
+        shadow-camera-far={125}
+        shadow-camera-left={-42}
+        shadow-camera-right={42}
+        shadow-camera-top={42}
+        shadow-camera-bottom={-42}
+        shadow-bias={-0.0005}
       />
 
       <Suspense fallback={null}>
@@ -67,6 +74,7 @@ export default function GameScene({
               team={localPlayer.team}
               variant={localPlayer.variant}
               alive={localPlayer.alive}
+              ammo={localPlayer.ammo ?? 40}
               isSkating={localPlayer.isSkating}
               spawnProtected={localPlayer.spawnProtected}
               isPaused={isPaused}
@@ -95,7 +103,7 @@ export default function GameScene({
           onAddImpact={onAddImpact}
         />
 
-        <Snowfall count={750} />
+        <Snowfall count={320} />
       </Suspense>
     </Canvas>
   );

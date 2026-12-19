@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import AnimeCharacter from './AnimeCharacter.jsx';
 import { SkateSnowTrail } from './SkatingShoesPickup.jsx';
@@ -6,6 +6,16 @@ import { SkateSnowTrail } from './SkatingShoesPickup.jsx';
 export default function RemotePlayer({ player }) {
   const groupRef = useRef();
   const posRef = useRef({ x: player.x, y: player.y, z: player.z, yaw: player.yaw || 0 });
+  const lastThrowSeqRef = useRef(player.throwSeq || 0);
+  const [throwAnimTime, setThrowAnimTime] = useState(0);
+
+  // Trigger full right-hand throw animation when remote player or bot throws!
+  useEffect(() => {
+    if ((player.throwSeq || 0) > lastThrowSeqRef.current) {
+      lastThrowSeqRef.current = player.throwSeq;
+      setThrowAnimTime(performance.now());
+    }
+  }, [player.throwSeq]);
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
@@ -33,6 +43,11 @@ export default function RemotePlayer({ player }) {
           isSprinting={player.isSprinting}
           isSkating={player.isSkating}
           isGrounded={player.isGrounded}
+          isAiming={!!player.isAiming}
+          moveForward={player.moveForward || 0}
+          moveRight={player.moveRight || 0}
+          aimPitch={player.pitch || 0}
+          throwAnimTime={throwAnimTime}
           spawnProtected={player.spawnProtected}
           alive={player.alive}
           name={player.name}

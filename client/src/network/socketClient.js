@@ -1,6 +1,16 @@
 import { io } from 'socket.io-client';
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
+function resolveServerUrl() {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return `http://${host}:3001`;
+    }
+  }
+  return import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
+}
+
+export const SERVER_URL = resolveServerUrl();
 
 let sessionId = sessionStorage.getItem('gola_session_id');
 if (!sessionId) {

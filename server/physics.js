@@ -56,9 +56,9 @@ function distSqPointToSegment(px, py, pz, ax, ay, az, bx, by, bz) {
   return dx * dx + dy * dy + dz * dz;
 }
 
-// Returns 'head' | 'body' | null
+// Returns 'head' | 'body' | 'leg' | null
 export function checkSnowballHitPlayer(p0, p1, target, snowballRadius = 0.16) {
-  // Head sphere check
+  // 1. Head sphere check (instant finish)
   const headY = target.y + PLAYER_CONFIG.HEAD_OFFSET_Y;
   const headR = PLAYER_CONFIG.HEAD_RADIUS + snowballRadius;
   const headDistSq = distSqPointToSegment(
@@ -76,23 +76,40 @@ export function checkSnowballHitPlayer(p0, p1, target, snowballRadius = 0.16) {
     return 'head';
   }
 
-  // Body check (two stacked spheres covering torso & legs)
-  const bodyR = PLAYER_CONFIG.BODY_RADIUS + snowballRadius;
-  for (const offsetY of [0.55, 1.0]) {
-    const dSq = distSqPointToSegment(
-      target.x,
-      target.y + offsetY,
-      target.z,
-      p0.x,
-      p0.y,
-      p0.z,
-      p1.x,
-      p1.y,
-      p1.z
-    );
-    if (dSq <= bodyR * bodyR) {
-      return 'body';
-    }
+  // 2. Torso/body sphere check (50 damage)
+  const torsoY = target.y + (PLAYER_CONFIG.TORSO_OFFSET_Y ?? 0.96);
+  const torsoR = (PLAYER_CONFIG.TORSO_RADIUS ?? 0.38) + snowballRadius;
+  const torsoDistSq = distSqPointToSegment(
+    target.x,
+    torsoY,
+    target.z,
+    p0.x,
+    p0.y,
+    p0.z,
+    p1.x,
+    p1.y,
+    p1.z
+  );
+  if (torsoDistSq <= torsoR * torsoR) {
+    return 'body';
+  }
+
+  // 3. Leg sphere check (33.33 damage)
+  const legY = target.y + (PLAYER_CONFIG.LEG_OFFSET_Y ?? 0.35);
+  const legR = (PLAYER_CONFIG.LEG_RADIUS ?? 0.34) + snowballRadius;
+  const legDistSq = distSqPointToSegment(
+    target.x,
+    legY,
+    target.z,
+    p0.x,
+    p0.y,
+    p0.z,
+    p1.x,
+    p1.y,
+    p1.z
+  );
+  if (legDistSq <= legR * legR) {
+    return 'leg';
   }
 
   return null;

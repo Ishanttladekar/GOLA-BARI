@@ -29,7 +29,8 @@ export default function GameHUD({
   const joyOrigin = useRef(null);
   const lookOrigin = useRef(null);
 
-  const health = localPlayer?.health ?? 100;
+  const health = Math.round((localPlayer?.health ?? 100) * 100) / 100;
+  const ammo = localPlayer?.ammo ?? MATCH_CONFIG.MAX_SNOWBALLS;
   const isSkating = localPlayer?.isSkating;
   const skatingSec = Math.ceil((localPlayer?.skatingRemainingMs || 0) / 1000);
   const respawnSec = Math.ceil((localPlayer?.respawnInMs || 0) / 1000);
@@ -233,7 +234,19 @@ export default function GameHUD({
         ))}
       </div>
 
-      {/* Center Crosshair */}
+      {/* Scope Vignette Overlay when aiming with Right Click */}
+      {isAiming && localPlayer?.alive && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'radial-gradient(circle, transparent 28%, rgba(15, 23, 42, 0.58) 100%)',
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+
+      {/* Center Crosshair / Scope */}
       {localPlayer?.alive && (
         <div
           style={{
@@ -246,12 +259,28 @@ export default function GameHUD({
             justifyContent: 'center',
           }}
         >
+          {isAiming && (
+            <>
+              <div style={{ position: 'absolute', width: 92, height: 1.5, background: 'rgba(56,189,248,0.85)' }} />
+              <div style={{ position: 'absolute', width: 1.5, height: 92, background: 'rgba(56,189,248,0.85)' }} />
+            </>
+          )}
           <div
             style={{
-              width: isAiming ? 18 : 26,
-              height: isAiming ? 18 : 26,
+              width: isAiming ? 54 : 26,
+              height: isAiming ? 54 : 26,
               borderRadius: '50%',
-              border: `2px solid ${hitMarker ? '#facc15' : isAiming ? '#38bdf8' : 'rgba(255,255,255,0.85)'}`,
+              border: `2px solid ${
+                hitMarker === 'head'
+                  ? '#facc15'
+                  : hitMarker === 'body'
+                  ? '#fb923c'
+                  : hitMarker === 'leg'
+                  ? '#38bdf8'
+                  : isAiming
+                  ? '#38bdf8'
+                  : 'rgba(255,255,255,0.88)'
+              }`,
               transition: 'all 0.1s ease',
               display: 'flex',
               alignItems: 'center',
@@ -260,10 +289,15 @@ export default function GameHUD({
           >
             <div
               style={{
-                width: 4,
-                height: 4,
+                width: isAiming ? 5 : 4,
+                height: isAiming ? 5 : 4,
                 borderRadius: '50%',
-                background: hitMarker ? '#facc15' : '#ffffff',
+                background:
+                  hitMarker === 'head'
+                    ? '#facc15'
+                    : isAiming
+                    ? '#ef4444'
+                    : '#ffffff',
               }}
             />
           </div>
@@ -271,15 +305,24 @@ export default function GameHUD({
             <div
               style={{
                 position: 'absolute',
-                top: -28,
-                color: hitMarker === 'head' ? '#facc15' : '#e0f2fe',
+                top: isAiming ? -46 : -28,
+                color:
+                  hitMarker === 'head'
+                    ? '#facc15'
+                    : hitMarker === 'body'
+                    ? '#fdba74'
+                    : '#7dd3fc',
                 fontWeight: 900,
-                fontSize: hitMarker === 'head' ? 14 : 11,
-                textShadow: '0 2px 6px rgba(0,0,0,0.8)',
+                fontSize: hitMarker === 'head' ? 15 : 12,
+                textShadow: '0 2px 6px rgba(0,0,0,0.85)',
                 whiteSpace: 'nowrap',
               }}
             >
-              {hitMarker === 'head' ? 'HEADSHOT! -100' : 'HIT -25'}
+              {hitMarker === 'head'
+                ? 'HEADSHOT! FINISH (-100)'
+                : hitMarker === 'body'
+                ? 'BODY HIT (-50)'
+                : 'LEG HIT (-33.33)'}
             </div>
           )}
         </div>
@@ -325,7 +368,7 @@ export default function GameHUD({
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 13, fontWeight: 700 }}>
           <span>HEALTH</span>
           <span style={{ color: health > 50 ? '#38bdf8' : health > 25 ? '#fbbf24' : '#ef4444' }}>
-            {health} / 100
+            {Number.isInteger(health) ? health : health.toFixed(2)} / 100
           </span>
         </div>
         <div style={{ width: '100%', height: 10, background: '#1e293b', borderRadius: 6, overflow: 'hidden' }}>
@@ -391,9 +434,22 @@ export default function GameHUD({
             textAlign: 'right',
           }}
         >
-          <div style={{ fontSize: 14, fontWeight: 800, color: '#e0f2fe' }}>❄️ SNOWBALL</div>
-          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
-            LMB Throw • RMB Aim • Shift Sprint • Space Jump • Click to Lock Mouse
+          <div
+            style={{
+              fontSize: 20,
+              fontWeight: 900,
+              color: ammo <= 5 ? '#f87171' : ammo <= 15 ? '#fbbf24' : '#e0f2fe',
+            }}
+          >
+            ❄️ {ammo} / {MATCH_CONFIG.MAX_SNOWBALLS}
+          </div>
+          {ammo <= 0 && (
+            <div style={{ fontSize: 11, fontWeight: 800, color: '#f87171' }}>
+              NO SNOWBALLS LEFT
+            </div>
+          )}
+          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 3 }}>
+            LMB Throw • RMB Scope/Aim • Shift Sprint • Space Jump
           </div>
         </div>
       )}

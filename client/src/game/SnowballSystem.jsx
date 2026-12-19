@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { WEAPON_CONFIG, ARENA_CONFIG } from '@shared/constants.js';
 import { MAP_OBSTACLES } from '@shared/mapData.js';
+import { getToonGradient, ANIME_OUTLINE_COLOR } from './toonMaterial.js';
 
 function ImpactBurst({ position, color = '#ffffff' }) {
   const groupRef = useRef();
@@ -64,6 +65,7 @@ function checkObstacleHit(x, y, z) {
 
 export default function SnowballSystem({ projectilesRef, impacts, onAddImpact }) {
   const meshMapRef = useRef({});
+  const toonGradient = useMemo(() => getToonGradient(), []);
 
   useFrame((_, delta) => {
     const list = projectilesRef.current;
@@ -97,23 +99,28 @@ export default function SnowballSystem({ projectilesRef, impacts, onAddImpact })
   return (
     <group>
       {projectilesRef.current.map((sb) => (
-        <mesh
+        <group
           key={sb.id}
           ref={(el) => {
             if (el) meshMapRef.current[sb.id] = el;
             else delete meshMapRef.current[sb.id];
           }}
           position={[sb.x, sb.y, sb.z]}
-          castShadow
         >
-          <sphereGeometry args={[WEAPON_CONFIG.SNOWBALL_RADIUS, 10, 10]} />
-          <meshStandardMaterial
-            color={sb.team === 'blue' ? '#e0f2fe' : '#fee2e2'}
-            emissive={sb.team === 'blue' ? '#38bdf8' : '#f87171'}
-            emissiveIntensity={0.35}
-            roughness={0.3}
-          />
-        </mesh>
+          <mesh>
+            <sphereGeometry args={[WEAPON_CONFIG.SNOWBALL_RADIUS, 8, 8]} />
+            <meshToonMaterial
+              color={sb.team === 'blue' ? '#e0f2fe' : '#ffe4e6'}
+              emissive={sb.team === 'blue' ? '#38bdf8' : '#fb7185'}
+              emissiveIntensity={0.45}
+              gradientMap={toonGradient}
+            />
+          </mesh>
+          <mesh scale={1.18}>
+            <sphereGeometry args={[WEAPON_CONFIG.SNOWBALL_RADIUS, 8, 8]} />
+            <meshBasicMaterial color={ANIME_OUTLINE_COLOR} side={THREE.BackSide} />
+          </mesh>
+        </group>
       ))}
 
       {impacts.map((imp) => (

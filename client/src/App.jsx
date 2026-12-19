@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { socket, getSessionId } from './network/socketClient.js';
+import { socket, getSessionId, SERVER_URL } from './network/socketClient.js';
 import GameScene from './game/GameScene.jsx';
 import GameHUD from './ui/GameHUD.jsx';
 import {
@@ -63,8 +63,7 @@ export default function App() {
 
   // Check server devTestMode
   useEffect(() => {
-    const url = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
-    fetch(`${url}/health`)
+    fetch(`${SERVER_URL}/health`)
       .then((r) => r.json())
       .then((d) => setDevTestMode(!!d.devTestMode))
       .catch(() => {});
@@ -111,11 +110,13 @@ export default function App() {
     });
 
     socket.on('snowball_hit', (hit) => {
-      addImpact({ x: hit.x, y: hit.y, z: hit.z }, hit.isHeadshot ? '#facc15' : '#ffffff');
+      const zone = hit.hitZone || (hit.isHeadshot ? 'head' : 'body');
+      const burstColor = zone === 'head' ? '#facc15' : zone === 'leg' ? '#38bdf8' : '#fb923c';
+      addImpact({ x: hit.x, y: hit.y, z: hit.z }, burstColor);
       if (hit.attackerId === socket.id) {
         soundEngine.playHit(hit.isHeadshot);
-        setHitMarker(hit.isHeadshot ? 'head' : 'body');
-        setTimeout(() => setHitMarker(null), 500);
+        setHitMarker(zone);
+        setTimeout(() => setHitMarker(null), 550);
       } else if (hit.targetId === socket.id) {
         soundEngine.playHit(false);
       }
@@ -241,8 +242,11 @@ export default function App() {
 
   const handleThrowSnowball = useCallback(
     (origin, dir) => {
+      const me = matchState?.players?.find((p) => p.id === socket.id);
+      if (me && typeof me.ammo === 'number' && me.ammo <= 0) return;
+
       soundEngine.playThrow();
-      const localTeam = matchState?.players?.find((p) => p.id === socket.id)?.team || 'blue';
+      const localTeam = me?.team || 'blue';
       projectilesRef.current.push({
         id: `local_${Date.now()}_${Math.random()}`,
         ownerId: socket.id,
@@ -286,6 +290,9 @@ export default function App() {
           isMoving: data.isMoving,
           isSprinting: data.isSprinting,
           isGrounded: data.isGrounded,
+          isAiming: !!data.isAiming,
+          moveForward: data.moveForward || 0,
+          moveRight: data.moveRight || 0,
         });
       }
     },

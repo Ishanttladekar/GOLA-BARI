@@ -229,7 +229,12 @@ export class RoomManager {
       isMoving: false,
       isSprinting: false,
       isGrounded: true,
+      isAiming: false,
+      moveForward: 0,
+      moveRight: 0,
+      throwSeq: 0,
       health: MATCH_CONFIG.MAX_HEALTH,
+      ammo: MATCH_CONFIG.MAX_SNOWBALLS,
       alive: true,
       kills: 0,
       deaths: 0,
@@ -302,6 +307,7 @@ export class RoomManager {
       p.z = sp.z;
       p.yaw = sp.yaw;
       p.health = MATCH_CONFIG.MAX_HEALTH;
+      p.ammo = MATCH_CONFIG.MAX_SNOWBALLS;
       p.alive = true;
       p.kills = 0;
       p.deaths = 0;
@@ -353,6 +359,9 @@ export class RoomManager {
     player.isMoving = !!data.isMoving;
     player.isSprinting = !!data.isSprinting;
     player.isGrounded = data.isGrounded !== false;
+    player.isAiming = !!data.isAiming;
+    player.moveForward = Number.isFinite(data.moveForward) ? data.moveForward : 0;
+    player.moveRight = Number.isFinite(data.moveRight) ? data.moveRight : 0;
   }
 
   updatePlayerVariant(socketId, variant) {
@@ -376,6 +385,7 @@ export class RoomManager {
     if (!player || !player.alive) return;
 
     const now = Date.now();
+    if (player.ammo <= 0) return;
     if (now - player.lastThrowAt < WEAPON_CONFIG.SNOWBALL_COOLDOWN_MS - 40) return;
 
     // Normalize direction
@@ -385,12 +395,27 @@ export class RoomManager {
     const ny = dir.y / len;
     const nz = dir.z / len;
 
-    // Validate origin near player
-    const ox = player.x + nx * 0.7;
-    const oy = player.y + 1.35 + ny * 0.4;
-    const oz = player.z + nz * 0.7;
+    // Validate origin near player's right hand (max 1.8m from player center to prevent spoofing)
+    let ox = player.x + nx * 0.7;
+    let oy = player.y + 1.5 + ny * 0.3;
+    let oz = player.z + nz * 0.7;
+    if (
+      origin &&
+      Number.isFinite(origin.x) &&
+      Number.isFinite(origin.y) &&
+      Number.isFinite(origin.z)
+    ) {
+      const d = Math.hypot(origin.x - player.x, origin.y - (player.y + 1.35), origin.z - player.z);
+      if (d <= 1.8) {
+        ox = origin.x;
+        oy = origin.y;
+        oz = origin.z;
+      }
+    }
 
     player.lastThrowAt = now;
+    player.throwSeq = (player.throwSeq || 0) + 1;
+    player.ammo = Math.max(0, player.ammo - 1);
     const sb = {
       id: `sb_${this.projectileSeq++}`,
       ownerId: player.id,
@@ -471,6 +496,7 @@ export class RoomManager {
           p.z = sp.z;
           p.yaw = sp.yaw;
           p.health = MATCH_CONFIG.MAX_HEALTH;
+          p.ammo = MATCH_CONFIG.MAX_SNOWBALLS;
           p.alive = true;
           p.respawnAt = 0;
           p.spawnProtectedUntil = now + MATCH_CONFIG.SPAWN_PROTECTION_MS;
@@ -481,6 +507,7 @@ export class RoomManager {
               y: sp.y,
               z: sp.z,
               yaw: sp.yaw,
+              ammo: p.ammo,
             });
           }
         }
@@ -517,8 +544,16 @@ export class RoomManager {
           const hitZone = checkSnowballHitPlayer(p0, p1, target, WEAPON_CONFIG.SNOWBALL_RADIUS);
           if (hitZone) {
             const isHeadshot = hitZone === 'head';
-            const damage = isHeadshot ? MATCH_CONFIG.HEADSHOT_DAMAGE : MATCH_CONFIG.BODY_DAMAGE;
-            target.health = Math.max(0, target.health - damage);
+            const damage =
+              hitZone === 'head'
+                ? MATCH_CONFIG.HEADSHOT_DAMAGE
+                : hitZone === 'leg'
+                ? MATCH_CONFIG.LEG_DAMAGE
+                : MATCH_CONFIG.BODY_DAMAGE;
+            target.health = Math.max(0, Math.round((target.health - damage) * 100) / 100);
+            if (target.health <= 0.05) {
+              target.health = 0;
+            }
 
             this.io.to(room.code).emit('snowball_hit', {
               x: p1.x,
@@ -526,6 +561,7 @@ export class RoomManager {
               z: p1.z,
               targetId: target.id,
               attackerId: sb.ownerId,
+              hitZone,
               isHeadshot,
               damage,
               remainingHealth: target.health,
@@ -780,7 +816,13 @@ export class RoomManager {
         isMoving: p.isMoving,
         isSprinting: p.isSprinting,
         isGrounded: p.isGrounded,
+        isAiming: p.isAiming,
+        moveForward: p.moveForward,
+        moveRight: p.moveRight,
+        pitch: p.pitch,
+        throwSeq: p.throwSeq || 0,
         health: p.health,
+        ammo: p.ammo,
         alive: p.alive,
         kills: p.kills,
         deaths: p.deaths,
