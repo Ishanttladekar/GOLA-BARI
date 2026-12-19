@@ -96,7 +96,11 @@ export default function GameScene({
         )}
 
         {remotePlayers.map((rp) => (
-          <RemotePlayer key={rp.id} player={rp} />
+          <RemotePlayer
+            key={rp.id}
+            player={rp}
+            isEnemy={localPlayer ? rp.team !== localPlayer.team : false}
+          />
         ))}
 
         {powerup?.active && <SkatingShoesModel position={powerup} />}

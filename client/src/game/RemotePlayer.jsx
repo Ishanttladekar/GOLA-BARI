@@ -4,7 +4,7 @@ import MixamoCharacter from './MixamoCharacter.jsx';
 import FemaleMannequinCharacter from './FemaleMannequinCharacter.jsx';
 import { SkateSnowTrail } from './SkatingShoesPickup.jsx';
 
-export default function RemotePlayer({ player }) {
+export default function RemotePlayer({ player, isEnemy = false }) {
   const groupRef = useRef();
   const targetY = player.isBot ? 0 : Math.max(0, player.y || 0);
   const posRef = useRef({ x: player.x, y: targetY, z: player.z, yaw: player.yaw || 0 });
@@ -55,7 +55,7 @@ export default function RemotePlayer({ player }) {
             alive={player.alive}
             name={player.name}
             health={player.health}
-            showOverhead
+            showOverhead={!isEnemy}
           />
         ) : (
           <MixamoCharacter
@@ -74,7 +74,7 @@ export default function RemotePlayer({ player }) {
             alive={player.alive}
             name={player.name}
             health={player.health}
-            showOverhead
+            showOverhead={!isEnemy}
           />
         )}
       </group>
