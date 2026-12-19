@@ -1,4 +1,4 @@
-import React, { Suspense, useRef } from 'react';
+import React, { Suspense, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
@@ -8,6 +8,17 @@ import RemotePlayer from './RemotePlayer.jsx';
 import SnowballSystem from './SnowballSystem.jsx';
 import { SkatingShoesModel, SkateSnowTrail } from './SkatingShoesPickup.jsx';
 import { Snowfall } from './SnowParticles.jsx';
+import { getPBRTextures } from './pbrTextures.js';
+
+function SkyDome() {
+  const skyTex = useMemo(() => getPBRTextures().skyMap, []);
+  return (
+    <mesh>
+      <sphereGeometry args={[230, 20, 14]} />
+      <meshBasicMaterial map={skyTex} side={THREE.BackSide} depthWrite={false} fog={false} />
+    </mesh>
+  );
+}
 
 export default function GameScene({
   localPlayer,
@@ -37,20 +48,27 @@ export default function GameScene({
       gl={{
         antialias: false,
         powerPreference: 'high-performance',
-        toneMapping: THREE.NoToneMapping,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.05,
         stencil: false,
       }}
-      camera={{ position: [0, 8, 12], fov: 58, near: 0.1, far: 260 }}
+      camera={{ position: [0, 8, 12], fov: 58, near: 0.1, far: 280 }}
     >
-      <color attach="background" args={['#4fa8f7']} />
-      <fog attach="fog" args={['#cfe9ff', 58, 195]} />
+      <color attach="background" args={['#cfe2f2']} />
+      <fog attach="fog" args={['#d6e7f4', 52, 205]} />
+      <SkyDome />
 
-      <ambientLight intensity={0.85} color="#f0f7ff" />
-      <hemisphereLight args={['#f0f9ff', '#93c5fd', 0.65]} />
+      <ambientLight intensity={0.48} color="#dce8f5" />
+      <hemisphereLight args={['#a8ccf0', '#cad5e0', 0.78]} />
       <directionalLight
-        position={[35, 45, -25]}
-        intensity={1.35}
-        color="#fffbeb"
+        position={[42, 52, -32]}
+        intensity={1.65}
+        color="#fff6e5"
+      />
+      <directionalLight
+        position={[-30, 24, 30]}
+        intensity={0.38}
+        color="#bfd9f5"
       />
 
       <Suspense fallback={null}>

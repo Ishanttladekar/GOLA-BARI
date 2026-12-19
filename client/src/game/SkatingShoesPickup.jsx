@@ -1,10 +1,10 @@
 import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { getToonGradient } from './toonMaterial.js';
+import { getPBRTextures } from './pbrTextures.js';
 
 export function SkatingShoesModel({ position }) {
   const groupRef = useRef();
-  const toonGradient = useMemo(() => getToonGradient(), []);
+  const tex = useMemo(() => getPBRTextures(), []);
 
   useFrame((state) => {
     if (!groupRef.current) return;
@@ -28,22 +28,27 @@ export function SkatingShoesModel({ position }) {
             {/* Boot */}
             <mesh>
               <boxGeometry args={[0.18, 0.26, 0.34]} />
-              <meshToonMaterial
-                color="#0ea5e9"
-                emissive="#38bdf8"
-                emissiveIntensity={0.35}
-                gradientMap={toonGradient}
+              <meshStandardMaterial
+                color="#0c6e9e"
+                emissive="#0ea5e9"
+                emissiveIntensity={0.22}
+                roughness={0.4}
+                metalness={0.18}
               />
             </mesh>
-            {/* White fur cuff */}
+            {/* Fur cuff */}
             <mesh position={[0, 0.15, -0.02]}>
               <boxGeometry args={[0.2, 0.08, 0.22]} />
-              <meshToonMaterial color="#ffffff" gradientMap={toonGradient} />
+              <meshStandardMaterial
+                map={tex.snowballMap}
+                color="#eef3f8"
+                roughness={0.92}
+              />
             </mesh>
-            {/* Steel skate blade */}
+            {/* Brushed steel skate blade */}
             <mesh position={[0, -0.17, 0.02]}>
               <boxGeometry args={[0.035, 0.07, 0.42]} />
-              <meshToonMaterial color="#e0f2fe" gradientMap={toonGradient} />
+              <meshStandardMaterial color="#d8e0e8" metalness={0.92} roughness={0.16} />
             </mesh>
           </group>
         ))}

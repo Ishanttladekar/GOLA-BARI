@@ -4,7 +4,7 @@ import { Html } from '@react-three/drei';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import * as THREE from 'three';
-import { getToonGradient } from './toonMaterial.js';
+import { getPBRTextures } from './pbrTextures.js';
 import AnimeCharacter from './AnimeCharacter.jsx';
 
 const FEMALE_URL = '/models/female_pack/female-mannequin-pack.glb';
@@ -134,7 +134,7 @@ export default function FemaleMannequinCharacter({
   const tmpHandWorld = useRef(new THREE.Vector3());
   const tmpHandLocal = useRef(new THREE.Vector3());
 
-  const toonGradient = useMemo(() => getToonGradient(), []);
+  const tex = useMemo(() => getPBRTextures(), []);
   const teamColor = team === 'blue' ? '#3668a8' : '#c81e32';
   const secondaryColor = team === 'blue' ? '#1f242d' : '#1b5e6b';
   const accentColor = team === 'blue' ? '#38bdf8' : '#fb7185';
@@ -161,13 +161,15 @@ export default function FemaleMannequinCharacter({
     cloned.scale.setScalar(assets.scale);
     cloned.position.set(0, assets.offsetY, 0);
 
-    const bodyMat = new THREE.MeshToonMaterial({
+    const bodyMat = new THREE.MeshStandardMaterial({
       color: teamColor,
-      gradientMap: toonGradient,
+      roughness: 0.52,
+      metalness: 0.14,
     });
-    const jointMat = new THREE.MeshToonMaterial({
+    const jointMat = new THREE.MeshStandardMaterial({
       color: secondaryColor,
-      gradientMap: toonGradient,
+      roughness: 0.38,
+      metalness: 0.38,
     });
 
     let meshIndex = 0;
@@ -187,7 +189,7 @@ export default function FemaleMannequinCharacter({
     });
 
     return cloned;
-  }, [assets, teamColor, secondaryColor, toonGradient]);
+  }, [assets, teamColor, secondaryColor]);
 
   // Setup AnimationMixer & immediately evaluate Idle pose so she NEVER flashes T-pose!
   useEffect(() => {
@@ -542,8 +544,14 @@ export default function FemaleMannequinCharacter({
 
       {/* Properly sized palm snowball following `hand_r` smoothly in useFrame */}
       <mesh ref={snowballRef} position={[0, 1, 0]}>
-        <sphereGeometry args={[0.09, 8, 8]} />
-        <meshToonMaterial color="#ffffff" gradientMap={toonGradient} />
+        <sphereGeometry args={[0.09, 10, 10]} />
+        <meshStandardMaterial
+          map={tex.snowballMap}
+          bumpMap={tex.snowBump}
+          bumpScale={0.04}
+          color="#f2f6fa"
+          roughness={0.86}
+        />
       </mesh>
     </group>
   );

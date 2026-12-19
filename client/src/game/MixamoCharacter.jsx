@@ -4,7 +4,7 @@ import { Html } from '@react-three/drei';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import * as THREE from 'three';
-import { getToonGradient } from './toonMaterial.js';
+import { getPBRTextures } from './pbrTextures.js';
 import AnimeCharacter from './AnimeCharacter.jsx';
 
 const BASE = '/models/mixamo/';
@@ -175,7 +175,7 @@ export default function MixamoCharacter({
   const lastReleaseTimeRef = useRef(0);
   const tmpWorldPos = useRef(new THREE.Vector3());
 
-  const toonGradient = useMemo(() => getToonGradient(), []);
+  const tex = useMemo(() => getPBRTextures(), []);
   const teamColor = team === 'blue' ? '#3668a8' : '#c81e32';
   const secondaryColor = team === 'blue' ? '#1f242d' : '#1b5e6b';
   const accentColor = team === 'blue' ? '#38bdf8' : '#fb7185';
@@ -202,13 +202,15 @@ export default function MixamoCharacter({
     cloned.scale.setScalar(assets.scale);
     cloned.position.set(0, assets.offsetY, 0);
 
-    const primaryMat = new THREE.MeshToonMaterial({
+    const primaryMat = new THREE.MeshStandardMaterial({
       color: teamColor,
-      gradientMap: toonGradient,
+      roughness: 0.56,
+      metalness: 0.08,
     });
-    const darkMat = new THREE.MeshToonMaterial({
+    const darkMat = new THREE.MeshStandardMaterial({
       color: secondaryColor,
-      gradientMap: toonGradient,
+      roughness: 0.44,
+      metalness: 0.25,
     });
 
     cloned.traverse((obj) => {
@@ -226,7 +228,7 @@ export default function MixamoCharacter({
     });
 
     return cloned;
-  }, [assets, teamColor, secondaryColor, toonGradient]);
+  }, [assets, teamColor, secondaryColor]);
 
   // Setup AnimationMixer + core clips + lazy-load remaining 8 directional clips + RightHand snowball
   useEffect(() => {
@@ -540,8 +542,14 @@ export default function MixamoCharacter({
 
       {/* Snowball attached directly to real Mixamo RightHand bone */}
       <mesh ref={snowballRef}>
-        <sphereGeometry args={[0.115, 8, 8]} />
-        <meshToonMaterial color="#ffffff" gradientMap={toonGradient} />
+        <sphereGeometry args={[0.115, 10, 10]} />
+        <meshStandardMaterial
+          map={tex.snowballMap}
+          bumpMap={tex.snowBump}
+          bumpScale={0.04}
+          color="#f2f6fa"
+          roughness={0.86}
+        />
       </mesh>
     </group>
   );
