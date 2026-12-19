@@ -28,27 +28,17 @@ export function SkatingShoesModel({ position }) {
             {/* Boot */}
             <mesh>
               <boxGeometry args={[0.18, 0.26, 0.34]} />
-              <meshStandardMaterial
-                color="#0c6e9e"
-                emissive="#0ea5e9"
-                emissiveIntensity={0.22}
-                roughness={0.4}
-                metalness={0.18}
-              />
+              <meshLambertMaterial color="#0ea5e9" emissive="#0284c7" emissiveIntensity={0.3} />
             </mesh>
             {/* Fur cuff */}
             <mesh position={[0, 0.15, -0.02]}>
               <boxGeometry args={[0.2, 0.08, 0.22]} />
-              <meshStandardMaterial
-                map={tex.snowballMap}
-                color="#eef3f8"
-                roughness={0.92}
-              />
+              <meshLambertMaterial map={tex.snowballMap} color="#eef3f8" />
             </mesh>
-            {/* Brushed steel skate blade */}
+            {/* Steel skate blade */}
             <mesh position={[0, -0.17, 0.02]}>
               <boxGeometry args={[0.035, 0.07, 0.42]} />
-              <meshStandardMaterial color="#d8e0e8" metalness={0.92} roughness={0.16} />
+              <meshLambertMaterial color="#e2e8f0" />
             </mesh>
           </group>
         ))}

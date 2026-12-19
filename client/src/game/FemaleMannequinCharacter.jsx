@@ -405,12 +405,11 @@ export default function FemaleMannequinCharacter({
 
     mixer.update(delta);
 
-    // Track right-hand bone position without rebuilding the full hierarchy every frame
+    // Track right-hand bone position (renderer already updates world matrices per frame)
     const handBone = rightHandRef.current;
     const sb = snowballRef.current;
     const root = rootGroupRef.current;
     if (handBone && sb && root) {
-      handBone.updateWorldMatrix(true, false);
       handBone.getWorldPosition(tmpHandWorld.current);
       tmpHandLocal.current.copy(tmpHandWorld.current);
       root.worldToLocal(tmpHandLocal.current);

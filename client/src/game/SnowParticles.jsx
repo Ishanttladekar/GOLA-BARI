@@ -1,43 +1,30 @@
 import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 
-export function Snowfall({ count = 320 }) {
-  const meshRef = useRef();
+// Ultra-fast zero-buffer-upload snow: animates transform only (0 GPU upload per frame!)
+export function Snowfall({ count = 90 }) {
+  const groupRef = useRef();
 
-  const { positions, speeds, drifts } = useMemo(() => {
+  const positions = useMemo(() => {
     const pos = new Float32Array(count * 3);
-    const spd = new Float32Array(count);
-    const drf = new Float32Array(count);
     for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 85;
-      pos[i * 3 + 1] = Math.random() * 26 + 1;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 85;
-      spd[i] = 2.0 + Math.random() * 2.2;
-      drf[i] = (Math.random() - 0.5) * 0.8;
+      pos[i * 3] = (Math.random() - 0.5) * 76;
+      pos[i * 3 + 1] = Math.random() * 22;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 76;
     }
-    return { positions: pos, speeds: spd, drifts: drf };
+    return pos;
   }, [count]);
 
   useFrame((_, delta) => {
-    if (!meshRef.current) return;
-    const dt = Math.min(delta, 0.05);
-    const posAttr = meshRef.current.geometry.attributes.position;
-    const arr = posAttr.array;
-    for (let i = 0; i < count; i++) {
-      const idx = i * 3;
-      arr[idx + 1] -= speeds[i] * dt;
-      arr[idx] += drifts[i] * dt;
-      if (arr[idx + 1] < 0) {
-        arr[idx + 1] = 26;
-        arr[idx] = (Math.random() - 0.5) * 85;
-        arr[idx + 2] = (Math.random() - 0.5) * 85;
-      }
-    }
-    posAttr.needsUpdate = true;
+    const g = groupRef.current;
+    if (!g) return;
+    g.position.y -= delta * 2.4;
+    if (g.position.y < -12) g.position.y = 10;
+    g.rotation.y += delta * 0.04;
   });
 
   return (
-    <points ref={meshRef}>
+    <points ref={groupRef}>
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
@@ -49,8 +36,6 @@ export function Snowfall({ count = 320 }) {
       <pointsMaterial
         color="#ffffff"
         size={0.22}
-        transparent
-        opacity={0.9}
         sizeAttenuation
         depthWrite={false}
       />

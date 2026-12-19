@@ -108,10 +108,9 @@ export default function SnowballSystem({ projectilesRef, impacts, onAddImpact })
           position={[sb.x, sb.y, sb.z]}
         >
           <sphereGeometry args={[WEAPON_CONFIG.SNOWBALL_RADIUS, 10, 10]} />
-          <meshStandardMaterial
+          <meshLambertMaterial
             map={tex.snowballMap}
             color={sb.team === 'blue' ? '#eaf4fc' : '#fceeee'}
-            roughness={0.85}
           />
         </mesh>
       ))}

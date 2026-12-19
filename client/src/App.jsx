@@ -104,8 +104,8 @@ export default function App() {
     socket.on('match_state', (state) => {
       matchStateRef.current = state;
       const now = performance.now();
-      // Throttle full-app React re-renders to ~12 Hz for buttery-smooth 60–120 FPS
-      if (now - lastMatchUiUpdateRef.current >= 80) {
+      // Throttle full-app React re-renders to ~8 Hz for zero-stutter 120 FPS
+      if (now - lastMatchUiUpdateRef.current >= 120) {
         lastMatchUiUpdateRef.current = now;
         setMatchState(state);
       }
@@ -298,7 +298,7 @@ export default function App() {
       setNearPowerup(nextNear);
     }
 
-    if (data.now - lastNetSendRef.current >= 33) {
+    if (data.now - lastNetSendRef.current >= 45) {
       lastNetSendRef.current = data.now;
       socket.emit('player_state', {
         x: data.x,

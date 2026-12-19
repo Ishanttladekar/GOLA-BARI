@@ -100,8 +100,8 @@ function WoodenCabin({ x, z, w, h, d, tex }) {
           <meshLambertMaterial map={tex.plankMap} color="#5c3b24" />
         </mesh>
         <mesh position={[0.28, -0.05, 0.11]}>
-          <sphereGeometry args={[0.06, 6, 6]} />
-          <meshStandardMaterial color="#c9a24b" metalness={0.8} roughness={0.3} />
+          <sphereGeometry args={[0.06, 5, 5]} />
+          <meshLambertMaterial color="#c9a24b" />
         </mesh>
       </group>
       {/* Mullioned warm glowing cabin window */}
@@ -130,25 +130,14 @@ function WoodenCabin({ x, z, w, h, d, tex }) {
 function IceBlock({ x, y, z, w, h, d, tex }) {
   return (
     <group position={[x, y, z]}>
-      {/* Specular glacial ice block (fast — zero bumpMap / zero transmission pass!) */}
+      {/* Opaque glossy glacial ice (zero transparency overdraw!) */}
       <mesh>
         <boxGeometry args={[w, h, d]} />
-        <meshStandardMaterial
-          map={tex.iceMap}
-          color="#a8d8f0"
-          roughness={0.16}
-          metalness={0.12}
-          transparent
-          opacity={0.88}
-        />
+        <meshLambertMaterial map={tex.iceMap} color="#9ad0eb" />
       </mesh>
       <mesh position={[0, h / 2 + 0.03, 0]}>
         <boxGeometry args={[w * 0.96, 0.08, d * 0.96]} />
         <meshLambertMaterial color="#e9f2f8" />
-      </mesh>
-      <mesh position={[0, -h / 2 + 0.06, 0]}>
-        <boxGeometry args={[w + 0.25, 0.14, d + 0.25]} />
-        <meshLambertMaterial color="#e4edf5" />
       </mesh>
     </group>
   );
@@ -234,17 +223,12 @@ function WinterArena() {
       {FROZEN_PONDS.map((pond) => (
         <group key={pond.id} position={[pond.x, 0.02, pond.z]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <circleGeometry args={[pond.radius, 22]} />
-            <meshStandardMaterial
-              map={tex.pondIceMap}
-              color="#7ec4e6"
-              roughness={0.14}
-              metalness={0.15}
-            />
+            <circleGeometry args={[pond.radius, 18]} />
+            <meshLambertMaterial map={tex.pondIceMap} color="#7ec4e6" />
           </mesh>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]}>
-            <ringGeometry args={[pond.radius - 0.45, pond.radius + 0.3, 22]} />
-            <meshLambertMaterial color="#dce8f2" transparent opacity={0.8} />
+            <ringGeometry args={[pond.radius - 0.45, pond.radius + 0.3, 18]} />
+            <meshBasicMaterial color="#dce8f2" />
           </mesh>
         </group>
       ))}
