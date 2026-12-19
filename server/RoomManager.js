@@ -222,7 +222,7 @@ export class RoomManager {
       team,
       isBot,
       x: sp.x,
-      y: sp.y,
+      y: isBot ? 0 : sp.y,
       z: sp.z,
       yaw: sp.yaw,
       pitch: 0,
@@ -303,7 +303,7 @@ export class RoomManager {
       const spList = TEAM_SPAWNS[p.team];
       const sp = p.team === TEAMS.BLUE ? spList[bIdx++ % spList.length] : spList[rIdx++ % spList.length];
       p.x = sp.x;
-      p.y = sp.y;
+      p.y = p.isBot ? 0 : sp.y;
       p.z = sp.z;
       p.yaw = sp.yaw;
       p.health = MATCH_CONFIG.MAX_HEALTH;
@@ -492,7 +492,7 @@ export class RoomManager {
         if (!p.alive && p.respawnAt > 0 && now >= p.respawnAt) {
           const sp = pickSafeSpawn(p.team, room.players);
           p.x = sp.x;
-          p.y = sp.y;
+          p.y = p.isBot ? 0 : sp.y;
           p.z = sp.z;
           p.yaw = sp.yaw;
           p.health = MATCH_CONFIG.MAX_HEALTH;
@@ -617,25 +617,50 @@ export class RoomManager {
       }
     }
 
+    // Always keep bots grounded on the snow/ice surface (never floating!)
+    bot.y = 0;
+    bot.isGrounded = true;
+
     const dx = bot.botTargetX - bot.x;
     const dz = bot.botTargetZ - bot.z;
     const dist = Math.hypot(dx, dz);
     if (dist > 0.6) {
-      const speed = now < bot.skatingUntil ? PLAYER_CONFIG.SKATE_SPEED : PLAYER_CONFIG.WALK_SPEED;
+      const chasingPowerup =
+        room.powerup.active &&
+        Math.hypot(room.powerup.x - bot.botTargetX, room.powerup.z - bot.botTargetZ) < 1.0;
+      const speed =
+        now < bot.skatingUntil
+          ? PLAYER_CONFIG.SKATE_SPEED
+          : chasingPowerup
+          ? PLAYER_CONFIG.SPRINT_SPEED * 0.85
+          : PLAYER_CONFIG.WALK_SPEED * 0.75;
       const nx = bot.x + (dx / dist) * speed * dt;
       const nz = bot.z + (dz / dist) * speed * dt;
       if (!isPointInObstacle(nx, 1.0, nz, PLAYER_CONFIG.RADIUS)) {
-        const clamped = clampPlayerPosition(nx, 1.0, nz);
+        const clamped = clampPlayerPosition(nx, 0, nz);
         bot.x = clamped.x;
+        bot.y = 0;
         bot.z = clamped.z;
         bot.isMoving = true;
+        bot.isSprinting = chasingPowerup;
+        bot.moveForward = 1;
+        bot.moveRight = 0;
       } else {
         bot.botNextThinkAt = 0; // re-pick direction
         bot.isMoving = false;
+        bot.isSprinting = false;
+        bot.moveForward = 0;
       }
-      bot.yaw = Math.atan2(dx, dz);
+      // Smooth human turning instead of instant yaw snapping
+      const targetYaw = Math.atan2(dx, dz);
+      let yawDiff = targetYaw - bot.yaw;
+      while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+      while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+      bot.yaw += yawDiff * Math.min(1, dt * 8);
     } else {
       bot.isMoving = false;
+      bot.isSprinting = false;
+      bot.moveForward = 0;
     }
 
     // Check bot powerup pickup

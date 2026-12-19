@@ -6,7 +6,8 @@ import { SkateSnowTrail } from './SkatingShoesPickup.jsx';
 
 export default function RemotePlayer({ player }) {
   const groupRef = useRef();
-  const posRef = useRef({ x: player.x, y: player.y, z: player.z, yaw: player.yaw || 0 });
+  const targetY = player.isBot ? 0 : Math.max(0, player.y || 0);
+  const posRef = useRef({ x: player.x, y: targetY, z: player.z, yaw: player.yaw || 0 });
   const lastThrowSeqRef = useRef(player.throwSeq || 0);
   const [throwAnimTime, setThrowAnimTime] = useState(0);
 
@@ -22,7 +23,7 @@ export default function RemotePlayer({ player }) {
     if (!groupRef.current) return;
     const t = Math.min(1, delta * 14);
     posRef.current.x += (player.x - posRef.current.x) * t;
-    posRef.current.y += (player.y - posRef.current.y) * t;
+    posRef.current.y += ((player.isBot ? 0 : Math.max(0, player.y || 0)) - posRef.current.y) * t;
     posRef.current.z += (player.z - posRef.current.z) * t;
 
     let diff = (player.yaw || 0) - posRef.current.yaw;
@@ -36,7 +37,7 @@ export default function RemotePlayer({ player }) {
 
   return (
     <group>
-      <group ref={groupRef} position={[player.x, player.y, player.z]}>
+      <group ref={groupRef} position={[player.x, targetY, player.z]}>
         {player.variant === 'hana' || player.variant === 'sora' ? (
           <FemaleMannequinCharacter
             team={player.team}
