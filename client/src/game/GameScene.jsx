@@ -40,10 +40,10 @@ export default function GameScene({
         toneMapping: THREE.NoToneMapping,
         stencil: false,
       }}
-      camera={{ position: [0, 8, 12], fov: 60, near: 0.1, far: 200 }}
+      camera={{ position: [0, 8, 12], fov: 58, near: 0.1, far: 260 }}
     >
-      <color attach="background" args={['#93d1ff']} />
-      <fog attach="fog" args={['#d8f0ff', 42, 130]} />
+      <color attach="background" args={['#4fa8f7']} />
+      <fog attach="fog" args={['#cfe9ff', 58, 195]} />
 
       <ambientLight intensity={0.85} color="#f0f7ff" />
       <hemisphereLight args={['#f0f9ff', '#93c5fd', 0.65]} />

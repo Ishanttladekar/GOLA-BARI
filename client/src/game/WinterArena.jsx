@@ -9,6 +9,7 @@ import {
 } from '@shared/mapData.js';
 import { ARENA_CONFIG } from '@shared/constants.js';
 import { getToonGradient, ANIME_OUTLINE_COLOR } from './toonMaterial.js';
+import AnimeScenery from './AnimeScenery.jsx';
 
 function SnowPineTree({ x, y, z, gradient }) {
   return (
@@ -295,8 +296,8 @@ function WinterArena() {
         </mesh>
       </RigidBody>
 
-      {/* Background Snow Mountains */}
-      <DistantMountains gradient={toonGradient} />
+      {/* Beautiful Anime Scenery (Mt. Fuji, Sakura, Village, Rainbow, Clouds) */}
+      <AnimeScenery gradient={toonGradient} />
     </group>
   );
 }
