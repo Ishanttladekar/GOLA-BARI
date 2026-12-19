@@ -65,6 +65,18 @@ function makeUpperBodyClip(clip, newName) {
   return cloned;
 }
 
+function pickBestClip(fbx) {
+  const anims = fbx?.animations || [];
+  // Skip empty 'Take 001 (0 tracks)' clips — Breathing_Idle.fbx puts Take 001 at index 0!
+  return (
+    anims.find((a) => /mixamo/i.test(a.name) && a.tracks.length > 0 && a.duration > 0) ||
+    anims
+      .filter((a) => a.tracks.length > 0 && a.duration > 0)
+      .sort((a, b) => b.tracks.length - a.tracks.length)[0] ||
+    null
+  );
+}
+
 function loadCoreAssets() {
   if (coreAssetsPromise) return coreAssetsPromise;
 
@@ -87,7 +99,7 @@ function loadCoreAssets() {
 
     const clips = {};
     for (const [key, fbx] of entries) {
-      const raw = fbx.animations?.[0];
+      const raw = pickBestClip(fbx);
       if (raw) clips[key] = stripRootMotionXZ(raw, key);
     }
     if (clips.throw) {
@@ -111,7 +123,7 @@ function preloadExtraClips(onClipReady) {
     loader
       .loadAsync(BASE + file)
       .then((fbx) => {
-        const raw = fbx.animations?.[0];
+        const raw = pickBestClip(fbx);
         if (!raw) return;
         const clip = stripRootMotionXZ(raw, key);
         extraClipsCache[key] = clip;
@@ -332,7 +344,7 @@ export default function MixamoCharacter({
     throwAction.reset();
     throwAction.enabled = true;
     throwAction.setEffectiveWeight(1);
-    throwAction.timeScale = 2.4; // fast AND readable forward whip release
+    throwAction.timeScale = 4.2; // crisp ~0.9s throw on 3.83s Goalie_Throw.fbx
     throwAction.fadeIn(0.05).play();
   }, [throwAnimTime, alive]);
 
