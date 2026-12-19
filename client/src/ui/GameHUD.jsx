@@ -83,7 +83,7 @@ export default function GameHUD({
         zIndex: 10,
       }}
     >
-      {/* Top Center: Blue vs Red Score */}
+      {/* Top Center: Netflix Christmas Red/White Scoreboard */}
       <div
         style={{
           position: 'absolute',
@@ -92,26 +92,26 @@ export default function GameHUD({
           transform: 'translateX(-50%)',
           display: 'flex',
           alignItems: 'center',
-          gap: 14,
-          background: 'rgba(11, 22, 40, 0.88)',
-          padding: '8px 22px',
+          gap: 16,
+          background: 'linear-gradient(135deg, #b20710 0%, #e50914 50%, #990610 100%)',
+          padding: '8px 26px',
           borderRadius: 14,
-          border: '1px solid rgba(148, 163, 184, 0.35)',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
+          border: '2px solid #ffffff',
+          boxShadow: '0 8px 24px rgba(178, 7, 16, 0.45)',
         }}
       >
         <div style={{ textAlign: 'center', minWidth: 54 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, color: '#38bdf8', letterSpacing: 1 }}>BLUE</div>
-          <div style={{ fontSize: 28, fontWeight: 900, lineHeight: 1, color: '#60a5fa' }}>
+          <div style={{ fontSize: 10, fontWeight: 900, color: '#dbeafe', letterSpacing: 1.5 }}>BLUE</div>
+          <div style={{ fontSize: 28, fontWeight: 900, lineHeight: 1, color: '#ffffff' }}>
             {scores?.blue ?? 0}
           </div>
         </div>
-        <div style={{ fontSize: 13, fontWeight: 700, color: '#94a3b8' }}>
-          / {MATCH_CONFIG.WIN_SCORE}
+        <div style={{ fontSize: 13, fontWeight: 900, color: '#fecaca', background: 'rgba(255,255,255,0.16)', padding: '3px 8px', borderRadius: 6 }}>
+          🎄 {MATCH_CONFIG.WIN_SCORE}
         </div>
         <div style={{ textAlign: 'center', minWidth: 54 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, color: '#f87171', letterSpacing: 1 }}>RED</div>
-          <div style={{ fontSize: 28, fontWeight: 900, lineHeight: 1, color: '#f87171' }}>
+          <div style={{ fontSize: 10, fontWeight: 900, color: '#fee2e2', letterSpacing: 1.5 }}>RED</div>
+          <div style={{ fontSize: 28, fontWeight: 900, lineHeight: 1, color: '#ffffff' }}>
             {scores?.red ?? 0}
           </div>
         </div>
@@ -131,14 +131,16 @@ export default function GameHUD({
       >
         <div
           style={{
-            background: 'rgba(11, 22, 40, 0.88)',
+            background: '#ffffff',
+            color: '#b20710',
             padding: '8px 14px',
             borderRadius: 10,
-            border: '1px solid rgba(148, 163, 184, 0.3)',
+            border: '2px solid #e50914',
             fontFamily: 'Rajdhani, sans-serif',
             fontSize: 20,
-            fontWeight: 700,
+            fontWeight: 900,
             letterSpacing: 1,
+            boxShadow: '0 6px 16px rgba(0,0,0,0.22)',
           }}
         >
           {formatTime(timeRemainingSec)}
@@ -147,11 +149,12 @@ export default function GameHUD({
           onClick={onToggleMute}
           title={muted ? 'Unmute' : 'Mute'}
           style={{
-            background: 'rgba(11, 22, 40, 0.78)',
-            color: '#e2e8f0',
+            background: 'linear-gradient(135deg, #e50914, #b20710)',
+            color: '#ffffff',
             padding: 9,
             borderRadius: 10,
-            border: '1px solid rgba(148, 163, 184, 0.3)',
+            border: '2px solid #ffffff',
+            boxShadow: '0 4px 12px rgba(229,9,20,0.35)',
           }}
         >
           {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
@@ -160,11 +163,12 @@ export default function GameHUD({
           onClick={onPause}
           title="Pause (Esc)"
           style={{
-            background: 'rgba(11, 22, 40, 0.78)',
-            color: '#e2e8f0',
+            background: 'linear-gradient(135deg, #e50914, #b20710)',
+            color: '#ffffff',
             padding: 9,
             borderRadius: 10,
-            border: '1px solid rgba(148, 163, 184, 0.3)',
+            border: '2px solid #ffffff',
+            boxShadow: '0 4px 12px rgba(229,9,20,0.35)',
           }}
         >
           <Pause size={18} />
@@ -177,18 +181,19 @@ export default function GameHUD({
           position: 'absolute',
           top: 14,
           left: 16,
-          background: 'rgba(11, 22, 40, 0.88)',
-          padding: '8px 14px',
+          background: '#ffffff',
+          padding: '8px 16px',
           borderRadius: 10,
-          border: '1px solid rgba(148, 163, 184, 0.3)',
+          border: '2px solid #e50914',
           display: 'flex',
           gap: 14,
           fontSize: 13,
-          fontWeight: 700,
+          fontWeight: 900,
+          boxShadow: '0 6px 16px rgba(0,0,0,0.2)',
         }}
       >
-        <span style={{ color: '#38bdf8' }}>KILLS: {localPlayer?.kills ?? 0}</span>
-        <span style={{ color: '#f87171' }}>DEATHS: {localPlayer?.deaths ?? 0}</span>
+        <span style={{ color: '#1d4ed8' }}>KILLS: {localPlayer?.kills ?? 0}</span>
+        <span style={{ color: '#e50914' }}>DEATHS: {localPlayer?.deaths ?? 0}</span>
       </div>
 
       {/* Right Side: Kill Feed */}
@@ -348,36 +353,38 @@ export default function GameHUD({
         </div>
       )}
 
-      {/* Bottom Left: Health & Active Buffs */}
+      {/* Bottom Left: Netflix Red/White Health Card */}
       <div
         style={{
           position: 'absolute',
           bottom: 18,
           left: 18,
-          width: 240,
-          background: 'rgba(11, 22, 40, 0.9)',
-          padding: '12px 14px',
-          borderRadius: 12,
-          border: '1px solid rgba(148, 163, 184, 0.3)',
+          width: 245,
+          background: 'linear-gradient(145deg, #ffffff 0%, #fff1f2 100%)',
+          color: '#1c0507',
+          padding: '12px 16px',
+          borderRadius: 14,
+          border: '2px solid #e50914',
+          boxShadow: '0 8px 22px rgba(178, 7, 16, 0.28)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 13, fontWeight: 700 }}>
-          <span>HEALTH</span>
-          <span style={{ color: health > 50 ? '#38bdf8' : health > 25 ? '#fbbf24' : '#ef4444' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 13, fontWeight: 900 }}>
+          <span style={{ color: '#991b1b' }}>HEALTH</span>
+          <span style={{ color: health > 50 ? '#b20710' : health > 25 ? '#d97706' : '#dc2626' }}>
             {Number.isInteger(health) ? health : health.toFixed(2)} / 100
           </span>
         </div>
-        <div style={{ width: '100%', height: 10, background: '#1e293b', borderRadius: 6, overflow: 'hidden' }}>
+        <div style={{ width: '100%', height: 12, background: '#fee2e2', borderRadius: 99, overflow: 'hidden', border: '1px solid #fca5a5' }}>
           <div
             style={{
               width: `${Math.max(0, health)}%`,
               height: '100%',
               background:
                 health > 50
-                  ? 'linear-gradient(90deg, #0284c7, #38bdf8)'
+                  ? 'linear-gradient(90deg, #b20710, #e50914, #ff4d58)'
                   : health > 25
                   ? '#f59e0b'
-                  : '#ef4444',
+                  : '#991b1b',
               transition: 'width 0.15s ease',
             }}
           />
@@ -422,28 +429,29 @@ export default function GameHUD({
             position: 'absolute',
             bottom: 18,
             right: 18,
-            background: 'rgba(11, 22, 40, 0.9)',
-            padding: '10px 16px',
-            borderRadius: 12,
-            border: '1px solid rgba(148, 163, 184, 0.3)',
+            background: 'linear-gradient(135deg, #e50914 0%, #b20710 100%)',
+            padding: '10px 18px',
+            borderRadius: 14,
+            border: '2px solid #ffffff',
             textAlign: 'right',
+            boxShadow: '0 8px 22px rgba(178, 7, 16, 0.42)',
           }}
         >
           <div
             style={{
-              fontSize: 20,
+              fontSize: 22,
               fontWeight: 900,
-              color: ammo <= 5 ? '#f87171' : ammo <= 15 ? '#fbbf24' : '#e0f2fe',
+              color: ammo <= 5 ? '#fde047' : '#ffffff',
             }}
           >
             ❄️ {ammo} / {MATCH_CONFIG.MAX_SNOWBALLS}
           </div>
           {ammo <= 0 && (
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#f87171' }}>
+            <div style={{ fontSize: 11, fontWeight: 900, color: '#fef08a' }}>
               NO SNOWBALLS LEFT
             </div>
           )}
-          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 3 }}>
+          <div style={{ fontSize: 11, color: '#fee2e2', fontWeight: 700, marginTop: 3 }}>
             LMB Throw • RMB Scope • C Crouch • Z Crawl • Shift Sprint • Space Jump
           </div>
         </div>

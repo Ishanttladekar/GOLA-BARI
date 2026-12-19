@@ -1,5 +1,5 @@
 import React from 'react';
-import { Snowflake, Users, Swords, Copy, Play, Bot, Trophy, RotateCcw, Home } from 'lucide-react';
+import { Snowflake, Users, Swords, Copy, Play, Bot, Trophy, RotateCcw, Home, Sparkles } from 'lucide-react';
 import { CHARACTER_VARIANTS } from '../game/AnimeCharacter.jsx';
 import { GAME_MODES } from '@shared/constants.js';
 
@@ -9,23 +9,48 @@ function SnowyBackdrop() {
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'radial-gradient(circle at 50% 20%, #1e3a5f 0%, #0b1628 70%, #060d19 100%)',
+        background:
+          'radial-gradient(circle at 50% 10%, #b91c1c 0%, #6b0910 38%, #1c0507 78%, #0d0203 100%)',
         overflow: 'hidden',
         zIndex: 0,
       }}
     >
-      {Array.from({ length: 28 }).map((_, i) => (
+      {/* Subtle white holiday glow along top */}
+      <div
+        style={{
+          position: 'absolute',
+          top: -120,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          width: '90vw',
+          height: 260,
+          background: 'radial-gradient(ellipse, rgba(255,255,255,0.22) 0%, transparent 72%)',
+        }}
+      />
+      {/* Bottom white snowbank gradient */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: '18vh',
+          background: 'linear-gradient(180deg, transparent 0%, rgba(255,241,242,0.16) 100%)',
+        }}
+      />
+      {Array.from({ length: 34 }).map((_, i) => (
         <div
           key={i}
           style={{
             position: 'absolute',
-            left: `${(i * 37) % 100}%`,
+            left: `${(i * 29) % 100}%`,
             top: -20,
-            width: 4 + (i % 5) * 2,
-            height: 4 + (i % 5) * 2,
+            width: 3 + (i % 5) * 2,
+            height: 3 + (i % 5) * 2,
             borderRadius: '50%',
-            background: 'rgba(224, 242, 254, 0.7)',
-            animation: `snowfallBg ${5 + (i % 6)}s linear ${(i % 5) * 0.9}s infinite`,
+            background: i % 5 === 0 ? 'rgba(255, 224, 130, 0.85)' : 'rgba(255, 255, 255, 0.88)',
+            boxShadow: '0 0 8px rgba(255,255,255,0.55)',
+            animation: `snowfallBg ${5 + (i % 6)}s linear ${(i % 5) * 0.8}s infinite`,
           }}
         />
       ))}
@@ -33,104 +58,163 @@ function SnowyBackdrop() {
   );
 }
 
+const candyStripe = {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  right: 0,
+  height: 7,
+  background: 'repeating-linear-gradient(45deg, #e50914 0px, #e50914 14px, #ffffff 14px, #ffffff 28px)',
+};
+
 const cardStyle = {
-  background: 'rgba(15, 23, 42, 0.78)',
-  backdropFilter: 'blur(16px)',
-  border: '1px solid rgba(125, 211, 252, 0.3)',
-  borderRadius: 20,
-  padding: '30px 34px',
+  position: 'relative',
+  overflow: 'hidden',
+  background: 'linear-gradient(165deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 241, 242, 0.96) 55%, rgba(254, 226, 226, 0.95) 100%)',
+  border: '2px solid rgba(255, 255, 255, 0.9)',
+  borderRadius: 22,
+  padding: '34px 34px 30px',
   width: 'min(92vw, 560px)',
-  boxShadow: '0 24px 60px rgba(0, 0, 0, 0.55)',
+  color: '#1c0507',
+  boxShadow: '0 28px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(229, 9, 20, 0.25)',
   zIndex: 1,
 };
 
 const btnPrimary = {
-  background: 'linear-gradient(135deg, #0284c7, #38bdf8)',
+  background: 'linear-gradient(135deg, #e50914 0%, #ff2e3a 55%, #b20710 100%)',
   color: '#ffffff',
-  padding: '13px 22px',
+  padding: '15px 24px',
   borderRadius: 12,
-  fontWeight: 800,
+  fontWeight: 900,
   fontSize: 16,
+  letterSpacing: 1.2,
+  textTransform: 'uppercase',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  gap: 8,
-  boxShadow: '0 8px 22px rgba(56, 189, 248, 0.35)',
+  gap: 10,
+  boxShadow: '0 10px 26px rgba(229, 9, 20, 0.45), inset 0 1px 0 rgba(255,255,255,0.3)',
 };
 
 const btnSecondary = {
-  background: 'rgba(30, 41, 59, 0.9)',
-  color: '#e2e8f0',
-  padding: '12px 18px',
+  background: 'linear-gradient(135deg, #ffffff 0%, #fff1f2 100%)',
+  color: '#b20710',
+  padding: '13px 20px',
   borderRadius: 12,
-  fontWeight: 700,
-  fontSize: 15,
-  border: '1px solid rgba(148, 163, 184, 0.3)',
+  fontWeight: 800,
+  fontSize: 14,
+  letterSpacing: 0.6,
+  textTransform: 'uppercase',
+  border: '2px solid #fecdd3',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   gap: 8,
+  boxShadow: '0 4px 12px rgba(178, 7, 16, 0.12)',
 };
+
+function HeroPoster({ src, alt, label, accent, glow }) {
+  return (
+    <div style={{ zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+      <div
+        style={{
+          width: 'clamp(135px, 17vw, 235px)',
+          aspectRatio: '2 / 3',
+          borderRadius: 16,
+          overflow: 'hidden',
+          border: `3px solid #ffffff`,
+          boxShadow: `0 22px 48px rgba(0,0,0,0.65), 0 0 28px ${glow}`,
+          background: '#1c0507',
+          position: 'relative',
+        }}
+      >
+        <img
+          src={src}
+          alt={alt}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(180deg, transparent 62%, rgba(28,5,7,0.88) 100%)',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 10,
+            left: 0,
+            right: 0,
+            textAlign: 'center',
+            fontSize: 13,
+            fontWeight: 900,
+            letterSpacing: 2,
+            color: accent,
+          }}
+        >
+          {label}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function MainMenuScreen({ playerName, setPlayerName, onPlay }) {
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 28, padding: '0 24px', overflow: 'hidden' }}>
       <SnowyBackdrop />
-      {/* Blue Team Hero Showcase (Left) */}
-      <div
-        style={{
-          zIndex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 8,
-        }}
-      >
-        <div
-          style={{
-            width: 'clamp(140px, 18vw, 240px)',
-            aspectRatio: '2 / 3',
-            borderRadius: 18,
-            overflow: 'hidden',
-            border: '2px solid rgba(56, 189, 248, 0.7)',
-            boxShadow: '0 16px 40px rgba(56, 189, 248, 0.25)',
-            background: '#0f172a',
-          }}
-        >
-          <img
-            src="/avatars/blue_hero.jpg"
-            alt="Blue Team Hero"
-            style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }}
-          />
-        </div>
-        <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: 2, color: '#38bdf8' }}>BLUE TEAM</div>
-      </div>
+
+      <HeroPoster
+        src="/avatars/blue_hero.jpg"
+        alt="Blue Team Hero"
+        label="❄ BLUE TEAM"
+        accent="#bae6fd"
+        glow="rgba(56,189,248,0.4)"
+      />
 
       <div style={cardStyle}>
+        <div style={candyStripe} />
         <div style={{ textAlign: 'center', marginBottom: 26 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, color: '#38bdf8', fontWeight: 800, fontSize: 13, letterSpacing: 2 }}>
-            <Snowflake size={18} /> WINTER ANIME TEAM DEATHMATCH
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              background: 'linear-gradient(135deg, #e50914, #b20710)',
+              color: '#ffffff',
+              fontWeight: 900,
+              fontSize: 11,
+              letterSpacing: 2,
+              padding: '5px 14px',
+              borderRadius: 999,
+              boxShadow: '0 4px 12px rgba(229,9,20,0.35)',
+            }}
+          >
+            <Sparkles size={13} /> CHRISTMAS SPECIAL EDITION 🎄
           </div>
           <h1
             style={{
-              fontSize: 48,
+              fontSize: 54,
               fontWeight: 900,
-              letterSpacing: 2,
-              marginTop: 6,
-              background: 'linear-gradient(180deg, #ffffff 20%, #7dd3fc 100%)',
+              letterSpacing: 2.5,
+              marginTop: 10,
+              lineHeight: 1,
+              background: 'linear-gradient(180deg, #e50914 15%, #990610 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
+              filter: 'drop-shadow(0 3px 0 rgba(255,255,255,0.9))',
             }}
           >
             GOLA BAARI
           </h1>
-          <p style={{ color: '#94a3b8', fontSize: 14, marginTop: 6 }}>
-            3D Snowball Combat • Headshot Eliminations • Skating Shoes Power-Up
+          <p style={{ color: '#7f1d1d', fontSize: 14, fontWeight: 700, marginTop: 8 }}>
+            3D Snowball Combat • Headshot Finish • Holiday Arena
           </p>
         </div>
 
         <div style={{ marginBottom: 20 }}>
-          <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#bae6fd', marginBottom: 6 }}>
+          <label style={{ display: 'block', fontSize: 12, fontWeight: 900, color: '#991b1b', letterSpacing: 1.2, marginBottom: 6 }}>
             FIGHTER NAME
           </label>
           <input
@@ -140,51 +224,29 @@ export function MainMenuScreen({ playerName, setPlayerName, onPlay }) {
             placeholder="Enter your name..."
             style={{
               width: '100%',
-              padding: '12px 14px',
-              borderRadius: 10,
-              background: 'rgba(15, 23, 42, 0.9)',
-              border: '1px solid rgba(125, 211, 252, 0.4)',
-              color: '#f8fafc',
+              padding: '13px 16px',
+              borderRadius: 12,
+              background: '#ffffff',
+              border: '2px solid #fca5a5',
+              color: '#1c0507',
               fontSize: 16,
-              fontWeight: 600,
+              fontWeight: 800,
             }}
           />
         </div>
 
-        <button onClick={onPlay} style={{ ...btnPrimary, width: '100%' }}>
-          <Swords size={20} /> ENTER ARENA
+        <button onClick={onPlay} style={{ ...btnPrimary, width: '100%', animation: 'pulseGlow 2.4s ease-in-out infinite' }}>
+          <Swords size={21} /> PLAY NOW
         </button>
       </div>
 
-      {/* Red Team Hero Showcase (Right) */}
-      <div
-        style={{
-          zIndex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 8,
-        }}
-      >
-        <div
-          style={{
-            width: 'clamp(140px, 18vw, 240px)',
-            aspectRatio: '2 / 3',
-            borderRadius: 18,
-            overflow: 'hidden',
-            border: '2px solid rgba(251, 113, 133, 0.7)',
-            boxShadow: '0 16px 40px rgba(244, 63, 94, 0.25)',
-            background: '#0f172a',
-          }}
-        >
-          <img
-            src="/avatars/red_hero.jpg"
-            alt="Red Team Hero"
-            style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }}
-          />
-        </div>
-        <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: 2, color: '#fb7185' }}>RED TEAM</div>
-      </div>
+      <HeroPoster
+        src="/avatars/red_hero.jpg"
+        alt="Red Team Hero"
+        label="🎄 RED TEAM"
+        accent="#fecaca"
+        glow="rgba(229,9,20,0.5)"
+      />
     </div>
   );
 }
@@ -194,9 +256,12 @@ export function ModeSelectScreen({ selectedMode, setSelectedMode, onNext, onBack
     <div style={{ position: 'relative', width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <SnowyBackdrop />
       <div style={cardStyle}>
-        <h2 style={{ fontSize: 26, fontWeight: 900, marginBottom: 6 }}>SELECT GAME MODE</h2>
-        <p style={{ color: '#94a3b8', fontSize: 14, marginBottom: 20 }}>
-          First team or player to 30 eliminations wins the match.
+        <div style={candyStripe} />
+        <h2 style={{ fontSize: 28, fontWeight: 900, color: '#991b1b', letterSpacing: 1, marginBottom: 6 }}>
+          SELECT GAME MODE
+        </h2>
+        <p style={{ color: '#7f1d1d', fontSize: 14, fontWeight: 600, marginBottom: 22 }}>
+          First team to 30 eliminations wins the Christmas Trophy!
         </p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 24 }}>
@@ -207,18 +272,21 @@ export function ModeSelectScreen({ selectedMode, setSelectedMode, onNext, onBack
                 key={key}
                 onClick={() => setSelectedMode(key)}
                 style={{
-                  padding: '18px 10px',
+                  padding: '20px 10px',
                   borderRadius: 14,
-                  background: active ? 'rgba(14, 165, 233, 0.25)' : 'rgba(30, 41, 59, 0.7)',
-                  border: active ? '2px solid #38bdf8' : '1px solid rgba(148, 163, 184, 0.25)',
-                  color: '#f8fafc',
+                  background: active
+                    ? 'linear-gradient(135deg, #e50914, #b20710)'
+                    : '#ffffff',
+                  border: active ? '2px solid #990610' : '2px solid #fecdd3',
+                  color: active ? '#ffffff' : '#1c0507',
                   textAlign: 'center',
+                  boxShadow: active ? '0 10px 24px rgba(229,9,20,0.38)' : '0 4px 10px rgba(0,0,0,0.06)',
                 }}
               >
-                <div style={{ fontSize: 26, fontWeight: 900, color: active ? '#38bdf8' : '#e2e8f0' }}>
+                <div style={{ fontSize: 28, fontWeight: 900 }}>
                   {cfg.label}
                 </div>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.85, marginTop: 4 }}>
                   {cfg.maxPlayers} Players
                 </div>
               </button>
@@ -251,24 +319,25 @@ export function RoomChoiceScreen({
     <div style={{ position: 'relative', width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <SnowyBackdrop />
       <div style={cardStyle}>
-        <h2 style={{ fontSize: 24, fontWeight: 900, marginBottom: 4 }}>
+        <div style={candyStripe} />
+        <h2 style={{ fontSize: 26, fontWeight: 900, color: '#991b1b', marginBottom: 4 }}>
           {selectedMode.toUpperCase()} MATCHMAKING
         </h2>
-        <p style={{ color: '#94a3b8', fontSize: 13, marginBottom: 20 }}>
+        <p style={{ color: '#7f1d1d', fontSize: 13, fontWeight: 600, marginBottom: 20 }}>
           Join public matchmaking or play with friends in a private room.
         </p>
 
         {errorMsg && (
-          <div style={{ background: 'rgba(239, 68, 68, 0.2)', border: '1px solid #ef4444', color: '#fecaca', padding: '10px 14px', borderRadius: 10, marginBottom: 14, fontSize: 13 }}>
+          <div style={{ background: '#fee2e2', border: '2px solid #e50914', color: '#991b1b', padding: '10px 14px', borderRadius: 10, marginBottom: 14, fontSize: 13, fontWeight: 700 }}>
             {errorMsg}
           </div>
         )}
 
         {queueInfo ? (
-          <div style={{ textAlign: 'center', padding: '24px 12px', background: 'rgba(30, 41, 59, 0.7)', borderRadius: 14, marginBottom: 16 }}>
-            <div style={{ fontSize: 18, fontWeight: 800, color: '#38bdf8' }}>Searching for Players...</div>
-            <div style={{ fontSize: 14, color: '#cbd5e1', marginTop: 6 }}>
-              Queue ({queueInfo.mode}): {queueInfo.position} / {queueInfo.needed} players ready
+          <div style={{ textAlign: 'center', padding: '24px 12px', background: '#fff1f2', border: '2px solid #fda4af', borderRadius: 14, marginBottom: 16 }}>
+            <div style={{ fontSize: 19, fontWeight: 900, color: '#e50914' }}>Searching for Players...</div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#7f1d1d', marginTop: 6 }}>
+              Queue ({queueInfo.mode}): {queueInfo.position} / {queueInfo.needed} ready
             </div>
             <button onClick={onCancelQueue} style={{ ...btnSecondary, margin: '16px auto 0' }}>
               Cancel Queue
@@ -290,12 +359,12 @@ export function RoomChoiceScreen({
                 maxLength={8}
                 style={{
                   flex: 1,
-                  padding: '11px 14px',
-                  borderRadius: 10,
-                  background: 'rgba(15, 23, 42, 0.9)',
-                  border: '1px solid rgba(148, 163, 184, 0.35)',
-                  color: '#f8fafc',
-                  fontWeight: 800,
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  background: '#ffffff',
+                  border: '2px solid #fca5a5',
+                  color: '#1c0507',
+                  fontWeight: 900,
                   letterSpacing: 2,
                 }}
               />
@@ -333,15 +402,16 @@ export function LobbyScreen({
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <SnowyBackdrop />
-      <div style={{ ...cardStyle, width: 'min(94vw, 680px)' }}>
+      <div style={{ ...cardStyle, width: 'min(94vw, 700px)' }}>
+        <div style={candyStripe} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <div>
-            <div style={{ fontSize: 12, color: '#38bdf8', fontWeight: 800 }}>
-              {room?.mode?.toUpperCase()} WAITING LOBBY ({room?.players?.length || 0}/{maxPlayers})
+            <div style={{ fontSize: 12, color: '#e50914', fontWeight: 900, letterSpacing: 1.4 }}>
+              🎄 {room?.mode?.toUpperCase()} WAITING LOBBY ({room?.players?.length || 0}/{maxPlayers})
             </div>
-            <div style={{ fontSize: 24, fontWeight: 900, display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ fontSize: 26, fontWeight: 900, color: '#1c0507', display: 'flex', alignItems: 'center', gap: 10 }}>
               ROOM: {room?.code}
-              <button onClick={copyCode} title="Copy Room Code" style={{ ...btnSecondary, padding: '5px 10px', fontSize: 12 }}>
+              <button onClick={copyCode} title="Copy Room Code" style={{ ...btnSecondary, padding: '6px 12px', fontSize: 12 }}>
                 <Copy size={14} /> Copy
               </button>
             </div>
@@ -350,25 +420,25 @@ export function LobbyScreen({
         </div>
 
         {errorMsg && (
-          <div style={{ background: 'rgba(239, 68, 68, 0.2)', border: '1px solid #ef4444', color: '#fecaca', padding: '8px 12px', borderRadius: 8, marginBottom: 12, fontSize: 13 }}>
+          <div style={{ background: '#fee2e2', border: '2px solid #e50914', color: '#991b1b', padding: '8px 12px', borderRadius: 10, marginBottom: 12, fontSize: 13, fontWeight: 700 }}>
             {errorMsg}
           </div>
         )}
 
         {/* Teams Roster */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 18 }}>
-          <div style={{ background: 'rgba(37, 99, 235, 0.16)', border: '1px solid rgba(56, 189, 248, 0.4)', borderRadius: 12, padding: 12 }}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#60a5fa', marginBottom: 8 }}>BLUE TEAM</div>
+          <div style={{ background: '#eff6ff', border: '2px solid #60a5fa', borderRadius: 14, padding: 12 }}>
+            <div style={{ fontSize: 12, fontWeight: 900, color: '#1d4ed8', marginBottom: 8 }}>❄ BLUE TEAM</div>
             {bluePlayers.map((p) => (
-              <div key={p.id} style={{ padding: '6px 8px', background: 'rgba(15, 23, 42, 0.6)', borderRadius: 8, marginBottom: 6, fontSize: 13, fontWeight: 700 }}>
+              <div key={p.id} style={{ padding: '7px 10px', background: '#ffffff', borderRadius: 9, marginBottom: 6, fontSize: 13, fontWeight: 800, color: '#1e3a8a', boxShadow: '0 2px 6px rgba(0,0,0,0.06)' }}>
                 {p.name} {p.id === myId ? '(You)' : ''} {p.isBot ? '🤖' : ''}
               </div>
             ))}
           </div>
-          <div style={{ background: 'rgba(220, 38, 38, 0.16)', border: '1px solid rgba(248, 113, 113, 0.4)', borderRadius: 12, padding: 12 }}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#f87171', marginBottom: 8 }}>RED TEAM</div>
+          <div style={{ background: '#fef2f2', border: '2px solid #f87171', borderRadius: 14, padding: 12 }}>
+            <div style={{ fontSize: 12, fontWeight: 900, color: '#b91c1c', marginBottom: 8 }}>🎄 RED TEAM</div>
             {redPlayers.map((p) => (
-              <div key={p.id} style={{ padding: '6px 8px', background: 'rgba(15, 23, 42, 0.6)', borderRadius: 8, marginBottom: 6, fontSize: 13, fontWeight: 700 }}>
+              <div key={p.id} style={{ padding: '7px 10px', background: '#ffffff', borderRadius: 9, marginBottom: 6, fontSize: 13, fontWeight: 800, color: '#991b1b', boxShadow: '0 2px 6px rgba(0,0,0,0.06)' }}>
                 {p.name} {p.id === myId ? '(You)' : ''} {p.isBot ? '🤖' : ''}
               </div>
             ))}
@@ -377,7 +447,9 @@ export function LobbyScreen({
 
         {/* Character Selection */}
         <div style={{ marginBottom: 18 }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: '#bae6fd', marginBottom: 8 }}>SELECT ANIME FIGHTER</div>
+          <div style={{ fontSize: 12, fontWeight: 900, color: '#991b1b', letterSpacing: 1, marginBottom: 8 }}>
+            SELECT FIGHTER
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
             {CHARACTER_VARIANTS.map((c) => {
               const active = selectedVariant === c.id;
@@ -386,16 +458,17 @@ export function LobbyScreen({
                   key={c.id}
                   onClick={() => onSelectVariant(c.id)}
                   style={{
-                    padding: '10px 6px',
-                    borderRadius: 10,
-                    background: active ? 'rgba(56, 189, 248, 0.25)' : 'rgba(30, 41, 59, 0.7)',
-                    border: active ? '2px solid #38bdf8' : '1px solid rgba(148, 163, 184, 0.2)',
-                    color: '#f8fafc',
+                    padding: '11px 6px',
+                    borderRadius: 12,
+                    background: active ? 'linear-gradient(135deg, #e50914, #b20710)' : '#ffffff',
+                    border: active ? '2px solid #990610' : '2px solid #fecdd3',
+                    color: active ? '#ffffff' : '#1c0507',
                     textAlign: 'center',
+                    boxShadow: active ? '0 8px 18px rgba(229,9,20,0.35)' : 'none',
                   }}
                 >
-                  <div style={{ fontSize: 14, fontWeight: 800 }}>{c.name}</div>
-                  <div style={{ fontSize: 10, color: '#94a3b8' }}>{c.title}</div>
+                  <div style={{ fontSize: 14, fontWeight: 900 }}>{c.name}</div>
+                  <div style={{ fontSize: 10, fontWeight: 700, opacity: 0.85 }}>{c.title}</div>
                 </button>
               );
             })}
@@ -406,7 +479,7 @@ export function LobbyScreen({
         <div style={{ display: 'flex', gap: 10 }}>
           {isHost && devTestMode && (room?.players?.length || 0) < maxPlayers && (
             <button onClick={onFillBots} style={{ ...btnSecondary, flex: 1 }}>
-              <Bot size={18} /> Fill Bots (Dev)
+              <Bot size={18} /> Fill Bots
             </button>
           )}
           {isHost ? (
@@ -414,7 +487,7 @@ export function LobbyScreen({
               <Play size={18} /> Start Match
             </button>
           ) : (
-            <div style={{ flex: 1, textAlign: 'center', color: '#94a3b8', fontSize: 14, padding: 12 }}>
+            <div style={{ flex: 1, textAlign: 'center', color: '#7f1d1d', fontWeight: 700, fontSize: 14, padding: 12 }}>
               Waiting for host to start the match...
             </div>
           )}
@@ -429,9 +502,13 @@ export function LoadingScreen() {
     <div style={{ position: 'relative', width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <SnowyBackdrop />
       <div style={{ zIndex: 1, textAlign: 'center' }}>
-        <Snowflake size={48} color="#38bdf8" style={{ animation: 'floatSlow 2s ease-in-out infinite' }} />
-        <h2 style={{ fontSize: 28, fontWeight: 900, marginTop: 14 }}>ENTERING WINTER ARENA...</h2>
-        <p style={{ color: '#94a3b8', marginTop: 6 }}>Synchronizing players & snowballs</p>
+        <Snowflake size={56} color="#ffffff" style={{ animation: 'floatSlow 2s ease-in-out infinite', filter: 'drop-shadow(0 0 18px rgba(229,9,20,0.75))' }} />
+        <h2 style={{ fontSize: 32, fontWeight: 900, letterSpacing: 2, color: '#ffffff', marginTop: 14 }}>
+          ENTERING CHRISTMAS ARENA...
+        </h2>
+        <p style={{ color: '#fecaca', fontWeight: 700, marginTop: 6 }}>
+          Packing fresh snowballs & warming up fighters
+        </p>
       </div>
     </div>
   );
@@ -439,9 +516,12 @@ export function LoadingScreen() {
 
 export function PauseModal({ onResume, onLeave }) {
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(6, 13, 25, 0.72)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 30 }}>
-      <div style={{ ...cardStyle, width: 'min(90vw, 380px)', textAlign: 'center' }}>
-        <h2 style={{ fontSize: 26, fontWeight: 900, marginBottom: 18 }}>GAME PAUSED</h2>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(28, 5, 7, 0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 30 }}>
+      <div style={{ ...cardStyle, width: 'min(90vw, 390px)', textAlign: 'center' }}>
+        <div style={candyStripe} />
+        <h2 style={{ fontSize: 28, fontWeight: 900, color: '#991b1b', marginBottom: 18 }}>
+          GAME PAUSED
+        </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <button onClick={onResume} style={btnPrimary}>Resume Match</button>
           <button onClick={onLeave} style={btnSecondary}>Return to Lobby</button>
@@ -463,12 +543,13 @@ export function ResultsScreen({ results, isHost, onRematch, onReturnLobby }) {
     <div style={{ position: 'relative', width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <SnowyBackdrop />
       <div style={{ ...cardStyle, width: 'min(94vw, 660px)' }}>
+        <div style={candyStripe} />
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <Trophy size={44} color="#facc15" style={{ marginBottom: 6 }} />
-          <h2 style={{ fontSize: 32, fontWeight: 900, color: results?.winner === 'red' ? '#f87171' : '#38bdf8' }}>
+          <Trophy size={48} color="#e50914" style={{ marginBottom: 6 }} />
+          <h2 style={{ fontSize: 34, fontWeight: 900, color: results?.winner === 'blue' ? '#1d4ed8' : '#e50914' }}>
             {winnerText}
           </h2>
-          <div style={{ fontSize: 18, fontWeight: 800, color: '#cbd5e1', marginTop: 4 }}>
+          <div style={{ fontSize: 18, fontWeight: 900, color: '#7f1d1d', marginTop: 4 }}>
             Blue {results?.scores?.blue ?? 0} — {results?.scores?.red ?? 0} Red
           </div>
         </div>
@@ -476,7 +557,7 @@ export function ResultsScreen({ results, isHost, onRematch, onReturnLobby }) {
         <div style={{ maxHeight: 260, overflowY: 'auto', marginBottom: 20 }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
             <thead>
-              <tr style={{ color: '#94a3b8', borderBottom: '1px solid rgba(148,163,184,0.25)', textAlign: 'left' }}>
+              <tr style={{ color: '#991b1b', borderBottom: '2px solid #fecdd3', textAlign: 'left' }}>
                 <th style={{ padding: '8px 6px' }}>Player</th>
                 <th style={{ padding: '8px 6px' }}>Team</th>
                 <th style={{ padding: '8px 6px' }}>Kills</th>
@@ -488,13 +569,13 @@ export function ResultsScreen({ results, isHost, onRematch, onReturnLobby }) {
                 .slice()
                 .sort((a, b) => b.kills - a.kills)
                 .map((p) => (
-                  <tr key={p.id} style={{ borderBottom: '1px solid rgba(148,163,184,0.12)' }}>
-                    <td style={{ padding: '8px 6px', fontWeight: 700 }}>{p.name}</td>
-                    <td style={{ padding: '8px 6px', color: p.team === 'blue' ? '#60a5fa' : '#f87171', fontWeight: 700 }}>
+                  <tr key={p.id} style={{ borderBottom: '1px solid #fee2e2' }}>
+                    <td style={{ padding: '8px 6px', fontWeight: 800, color: '#1c0507' }}>{p.name}</td>
+                    <td style={{ padding: '8px 6px', color: p.team === 'blue' ? '#1d4ed8' : '#b91c1c', fontWeight: 800 }}>
                       {p.team.toUpperCase()}
                     </td>
-                    <td style={{ padding: '8px 6px', fontWeight: 800 }}>{p.kills}</td>
-                    <td style={{ padding: '8px 6px' }}>{p.deaths}</td>
+                    <td style={{ padding: '8px 6px', fontWeight: 900, color: '#e50914' }}>{p.kills}</td>
+                    <td style={{ padding: '8px 6px', fontWeight: 700, color: '#7f1d1d' }}>{p.deaths}</td>
                   </tr>
                 ))}
             </tbody>

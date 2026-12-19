@@ -37,6 +37,19 @@ function SnowPineTree({ x, z, tex }) {
           </mesh>
         </group>
       ))}
+      {/* Festive red & gold Christmas ornaments + golden star topper */}
+      <mesh position={[0, 5.45, 0]}>
+        <octahedronGeometry args={[0.28, 0]} />
+        <meshBasicMaterial color="#fbbf24" />
+      </mesh>
+      <mesh position={[0.9, 2.5, 1.0]}>
+        <sphereGeometry args={[0.16, 5, 5]} />
+        <meshBasicMaterial color="#e50914" />
+      </mesh>
+      <mesh position={[-0.85, 3.6, -0.7]}>
+        <sphereGeometry args={[0.14, 5, 5]} />
+        <meshBasicMaterial color="#fbbf24" />
+      </mesh>
     </group>
   );
 }
@@ -291,15 +304,42 @@ function WinterArena() {
           <group key={i} position={wall.pos}>
             <mesh>
               <boxGeometry args={wall.size} />
-              <meshLambertMaterial map={tex.rockMap} color="#9aa7b5" />
+              <meshLambertMaterial map={tex.rockMap} color="#c83e47" />
             </mesh>
             <mesh position={[0, 1.12, 0]}>
               <boxGeometry args={wall.cap} />
-              <meshLambertMaterial map={tex.snowballMap} color="#edf4f9" />
+              <meshLambertMaterial map={tex.snowballMap} color="#ffffff" />
             </mesh>
           </group>
         ))}
       </RigidBody>
+
+      {/* Festive Christmas Red & White Gift Boxes near courtyards (no physics cost) */}
+      {[
+        { x: -10, z: -26, c: '#e50914', r: '#ffffff' },
+        { x: 10, z: -26, c: '#ffffff', r: '#e50914' },
+        { x: -10, z: 26, c: '#e50914', r: '#ffffff' },
+        { x: 10, z: 26, c: '#ffffff', r: '#e50914' },
+      ].map((g, i) => (
+        <group key={`gift_${i}`} position={[g.x, 0.55, g.z]}>
+          <mesh>
+            <boxGeometry args={[1.1, 1.1, 1.1]} />
+            <meshLambertMaterial color={g.c} />
+          </mesh>
+          <mesh>
+            <boxGeometry args={[1.16, 1.16, 0.2]} />
+            <meshBasicMaterial color={g.r} />
+          </mesh>
+          <mesh>
+            <boxGeometry args={[0.2, 1.16, 1.16]} />
+            <meshBasicMaterial color={g.r} />
+          </mesh>
+          <mesh position={[0, 0.65, 0]}>
+            <octahedronGeometry args={[0.24, 0]} />
+            <meshBasicMaterial color="#fbbf24" />
+          </mesh>
+        </group>
+      ))}
 
       {/* Lightweight realistic mountain valley scenery */}
       <AnimeScenery tex={tex} />
