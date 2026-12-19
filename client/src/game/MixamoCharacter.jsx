@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { getToonGradient } from './toonMaterial.js';
 import AnimeCharacter from './AnimeCharacter.jsx';
 
+const IDLE_URL = '/models/Standing_Idle.fbx';
 const RUNNING_URL = '/models/Running.fbx';
 const THROW_URL = '/models/Goalie_Throw.fbx';
 
@@ -40,9 +41,10 @@ function loadMixamoAssets() {
 
   const loader = new FBXLoader();
   assetsPromise = Promise.all([
+    loader.loadAsync(IDLE_URL),
     loader.loadAsync(RUNNING_URL),
     loader.loadAsync(THROW_URL),
-  ]).then(([runningFbx, throwFbx]) => {
+  ]).then(([idleFbx, runningFbx, throwFbx]) => {
     // Normalize scale so character stands exactly ~1.82m tall with feet on y = 0
     const box = new THREE.Box3().setFromObject(runningFbx);
     const size = new THREE.Vector3();
@@ -51,9 +53,11 @@ function loadMixamoAssets() {
     const scale = size.y > 0.01 ? targetHeight / size.y : 0.01;
     const minY = box.min.y * scale;
 
+    const rawIdleClip = idleFbx.animations?.[0];
     const rawRunClip = runningFbx.animations?.[0];
     const rawThrowClip = throwFbx.animations?.[0];
 
+    const idleClip = rawIdleClip ? stripRootMotionXZ(rawIdleClip, 'idle') : null;
     const runClip = rawRunClip ? stripRootMotionXZ(rawRunClip, 'run') : null;
     const throwClip = rawThrowClip ? stripRootMotionXZ(rawThrowClip, 'throw') : null;
 
@@ -61,6 +65,7 @@ function loadMixamoAssets() {
       template: runningFbx,
       scale,
       offsetY: -minY,
+      idleClip,
       runClip,
       throwClip,
     };
@@ -109,8 +114,10 @@ export default function MixamoCharacter({
   const [loadFailed, setLoadFailed] = useState(false);
 
   const mixerRef = useRef(null);
+  const idleActionRef = useRef(null);
   const runActionRef = useRef(null);
   const throwActionRef = useRef(null);
+  const activeLocomotionRef = useRef(null); // 'idle' | 'run'
   const rightHandRef = useRef(null);
   const snowballRef = useRef(null);
 
@@ -178,10 +185,21 @@ export default function MixamoCharacter({
     const mixer = new THREE.AnimationMixer(model);
     mixerRef.current = mixer;
 
+    if (assets.idleClip) {
+      const idleAction = mixer.clipAction(assets.idleClip);
+      idleAction.setLoop(THREE.LoopRepeat, Infinity);
+      idleAction.play();
+      idleActionRef.current = idleAction;
+      activeLocomotionRef.current = 'idle';
+    }
+
     if (assets.runClip) {
       const runAction = mixer.clipAction(assets.runClip);
       runAction.setLoop(THREE.LoopRepeat, Infinity);
-      runAction.play();
+      if (!idleActionRef.current) {
+        runAction.play();
+        activeLocomotionRef.current = 'run';
+      }
       runActionRef.current = runAction;
     }
 
@@ -195,9 +213,13 @@ export default function MixamoCharacter({
     const onFinished = (e) => {
       if (e.action === throwActionRef.current) {
         isThrowingRef.current = false;
-        throwActionRef.current?.fadeOut(0.18);
-        if (runActionRef.current) {
-          runActionRef.current.reset().fadeIn(0.18).play();
+        throwActionRef.current?.fadeOut(0.15);
+        const resume =
+          activeLocomotionRef.current === 'run' && runActionRef.current
+            ? runActionRef.current
+            : idleActionRef.current || runActionRef.current;
+        if (resume) {
+          resume.reset().fadeIn(0.15).play();
         }
       }
     };
@@ -221,8 +243,10 @@ export default function MixamoCharacter({
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
       mixerRef.current = null;
+      idleActionRef.current = null;
       runActionRef.current = null;
       throwActionRef.current = null;
+      activeLocomotionRef.current = null;
     };
   }, [model, assets]);
 
@@ -232,14 +256,16 @@ export default function MixamoCharacter({
     lastThrowTimeRef.current = throwAnimTime;
 
     const throwAction = throwActionRef.current;
+    const idleAction = idleActionRef.current;
     const runAction = runActionRef.current;
     if (!throwAction) return;
 
     isThrowingRef.current = true;
     throwAction.reset();
     throwAction.setEffectiveWeight(1);
-    throwAction.timeScale = 1.65; // snappy PUBG-like throw speed
+    throwAction.timeScale = 1.85; // crisp, snappy normal throw speed
     throwAction.fadeIn(0.08).play();
+    idleAction?.fadeOut(0.08);
     runAction?.fadeOut(0.08);
   }, [throwAnimTime]);
 
@@ -247,22 +273,34 @@ export default function MixamoCharacter({
     if (!alive || !mixerRef.current) return;
     const delta = Math.min(rawDelta, 0.05);
     const mixer = mixerRef.current;
+    const idleAction = idleActionRef.current;
     const runAction = runActionRef.current;
     const throwAction = throwActionRef.current;
 
-    // Control Running.fbx speed cleanly based on movement state
-    if (runAction && !isThrowingRef.current) {
-      if (!isMoving) {
-        // Gentle idle breathing pause on the runner stance
-        runAction.timeScale = 0.06;
-      } else if (isSkating) {
-        runAction.timeScale = 0.85;
+    // Smooth crossfade between Standing_Idle.fbx and Running.fbx
+    const wantRun = isMoving && isGrounded;
+    const nextLoco = wantRun ? 'run' : 'idle';
+    if (!isThrowingRef.current && nextLoco !== activeLocomotionRef.current) {
+      activeLocomotionRef.current = nextLoco;
+      if (nextLoco === 'run' && runAction) {
+        runAction.reset().fadeIn(0.16).play();
+        idleAction?.fadeOut(0.16);
+      } else if (nextLoco === 'idle' && idleAction) {
+        idleAction.reset().fadeIn(0.18).play();
+        runAction?.fadeOut(0.18);
+      }
+    }
+
+    // Scale Running.fbx playback speed cleanly for PUBG-like feel
+    if (runAction && !isThrowingRef.current && activeLocomotionRef.current === 'run') {
+      if (isSkating) {
+        runAction.timeScale = 0.82;
       } else if (isAiming) {
-        runAction.timeScale = moveForward < -0.15 ? -0.6 : 0.6;
+        runAction.timeScale = moveForward < -0.15 ? -0.62 : 0.62;
       } else if (isSprinting) {
-        runAction.timeScale = 1.32;
+        runAction.timeScale = 1.28;
       } else if (moveForward < -0.15) {
-        runAction.timeScale = -0.85;
+        runAction.timeScale = -0.82;
       } else {
         runAction.timeScale = 1.0;
       }
