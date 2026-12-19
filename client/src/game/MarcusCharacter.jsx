@@ -8,6 +8,7 @@ import { getToonGradient } from './toonMaterial.js';
 import AnimeCharacter from './AnimeCharacter.jsx';
 
 const MARCUS_URL = '/models/marcus-pack.glb';
+const MARCUS_WALK_URL = '/models/marcus-walk.glb';
 const MARCUS_RUN_URL = '/models/marcus-running.glb';
 
 // Shared module-level cache so all players/bots reuse one download & parse
@@ -39,8 +40,9 @@ function loadMarcusAssets() {
   const loader = new GLTFLoader();
   marcusPromise = Promise.all([
     loader.loadAsync(MARCUS_URL),
+    loader.loadAsync(MARCUS_WALK_URL).catch(() => null),
     loader.loadAsync(MARCUS_RUN_URL).catch(() => null),
-  ]).then(([gltf, runGltf]) => {
+  ]).then(([gltf, walkGltf, runGltf]) => {
     const scene = gltf.scene;
     const box = new THREE.Box3().setFromObject(scene);
     const size = new THREE.Vector3();
@@ -53,6 +55,10 @@ function loadMarcusAssets() {
     const clips = {};
     for (const raw of gltf.animations || []) {
       clips[raw.name] = stripPelvisXZ(raw);
+    }
+    if (walkGltf?.animations?.length) {
+      const walkRaw = walkGltf.animations.find((a) => /walk/i.test(a.name)) || walkGltf.animations[0];
+      clips['Walk'] = stripPelvisXZ(walkRaw);
     }
     if (runGltf?.animations?.length) {
       const runRaw = runGltf.animations.find((a) => /run/i.test(a.name)) || runGltf.animations[0];
@@ -291,7 +297,7 @@ export default function MarcusCharacter({
       if (active && currentStateRef.current === 'Running') {
         active.timeScale = isSkating ? 1.25 : 1.08;
       } else if (active && currentStateRef.current === 'Walk') {
-        active.timeScale = moveForward < -0.15 ? -1.1 : 1.35;
+        active.timeScale = moveForward < -0.15 ? -1.0 : 1.15;
       } else if (active && currentStateRef.current === 'Crouch walk') {
         active.timeScale = moveForward < -0.15 ? -1.0 : 1.15;
       } else if (active) {

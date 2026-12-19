@@ -3,6 +3,19 @@ class SoundEngine {
     this.ctx = null;
     this.muted = false;
     this.ambienceNode = null;
+    this.noiseBuffer = null;
+  }
+
+  getNoiseBuffer(ctx) {
+    if (this.noiseBuffer) return this.noiseBuffer;
+    const length = Math.floor(ctx.sampleRate * 0.4);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buffer;
+    return buffer;
   }
 
   ensureCtx() {
@@ -94,20 +107,69 @@ class SoundEngine {
     });
   }
 
-  playFootstep(isSkating = false) {
+  playFootstep(isSkating = false, intensity = 1.0) {
     const ctx = this.ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = isSkating ? 'sine' : 'triangle';
-    osc.frequency.setValueAtTime(isSkating ? 620 : 110, now);
-    osc.frequency.exponentialRampToValueAtTime(isSkating ? 420 : 55, now + 0.07);
-    gain.gain.setValueAtTime(isSkating ? 0.05 : 0.06, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.09);
+    const noise = this.getNoiseBuffer(ctx);
+    const vol = Math.min(1.3, Math.max(0.4, intensity));
+
+    if (isSkating) {
+      // Crisp ice-skate blade glide/scrape
+      const src = ctx.createBufferSource();
+      src.buffer = noise;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(2400 + Math.random() * 900, now);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.09 * vol, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(now, Math.random() * 0.15, 0.15);
+      return;
+    }
+
+    // 1. Main snow crunch (bandpass filtered noise — randomized per step!)
+    const crunchSrc = ctx.createBufferSource();
+    crunchSrc.buffer = noise;
+    const crunchFilter = ctx.createBiquadFilter();
+    crunchFilter.type = 'bandpass';
+    crunchFilter.frequency.setValueAtTime(950 + Math.random() * 650, now);
+    crunchFilter.frequency.exponentialRampToValueAtTime(1600 + Math.random() * 500, now + 0.09);
+    crunchFilter.Q.setValueAtTime(1.1, now);
+    const crunchGain = ctx.createGain();
+    crunchGain.gain.setValueAtTime(0.001, now);
+    crunchGain.gain.linearRampToValueAtTime(0.18 * vol, now + 0.02);
+    crunchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.145);
+    crunchSrc.connect(crunchFilter).connect(crunchGain).connect(ctx.destination);
+    crunchSrc.start(now, Math.random() * 0.2, 0.16);
+
+    // 2. Fresh powdery snow crystal crackle (high bandpass shimmer)
+    const crispSrc = ctx.createBufferSource();
+    crispSrc.buffer = noise;
+    const crispFilter = ctx.createBiquadFilter();
+    crispFilter.type = 'bandpass';
+    crispFilter.frequency.setValueAtTime(3400 + Math.random() * 1400, now);
+    crispFilter.Q.setValueAtTime(2.2, now);
+    const crispGain = ctx.createGain();
+    crispGain.gain.setValueAtTime(0.001, now + 0.015);
+    crispGain.gain.linearRampToValueAtTime(0.08 * vol, now + 0.045);
+    crispGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    crispSrc.connect(crispFilter).connect(crispGain).connect(ctx.destination);
+    crispSrc.start(now + 0.01, Math.random() * 0.2, 0.14);
+
+    // 3. Soft boot compression thud underneath the snow crunch
+    const thudOsc = ctx.createOscillator();
+    const thudGain = ctx.createGain();
+    thudOsc.type = 'sine';
+    thudOsc.frequency.setValueAtTime(92 + Math.random() * 18, now);
+    thudOsc.frequency.exponentialRampToValueAtTime(42, now + 0.065);
+    thudGain.gain.setValueAtTime(0.09 * vol, now);
+    thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    thudOsc.connect(thudGain).connect(ctx.destination);
+    thudOsc.start(now);
+    thudOsc.stop(now + 0.08);
   }
 }
 

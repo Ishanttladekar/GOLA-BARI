@@ -274,10 +274,18 @@ export default function App() {
 
   const handlePositionUpdate = useCallback((data) => {
     const latest = matchStateRef.current;
-    if (data.isMoving && data.isGrounded && data.now - data.lastFootstepTime.current > 320) {
+    const me = latest?.players?.find((p) => p.id === socket.id);
+    const stepInterval = me?.isSkating
+      ? 260
+      : data.isAiming
+      ? 560
+      : data.isSprinting
+      ? 290
+      : 460;
+    if (data.isMoving && data.isGrounded && data.now - data.lastFootstepTime.current > stepInterval) {
       data.lastFootstepTime.current = data.now;
-      const me = latest?.players?.find((p) => p.id === socket.id);
-      soundEngine.playFootstep(!!me?.isSkating);
+      const intensity = data.isAiming ? 0.65 : data.isSprinting ? 1.15 : 0.95;
+      soundEngine.playFootstep(!!me?.isSkating, intensity);
     }
 
     const nextNear = !!(
