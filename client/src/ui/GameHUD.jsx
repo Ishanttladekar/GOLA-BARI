@@ -449,7 +449,7 @@ export default function GameHUD({
             </div>
           )}
           <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 3 }}>
-            LMB Throw • RMB Scope/Aim • Shift Sprint • Space Jump
+            LMB Throw • RMB Scope • C Crouch • Z Crawl • Shift Sprint • Space Jump
           </div>
         </div>
       )}

@@ -10,17 +10,20 @@ import AnimeCharacter from './AnimeCharacter.jsx';
 const BASE = '/models/mixamo/';
 
 const CORE_CLIPS = {
-  idle: 'Standing_Idle.fbx',
+  idle: 'Breathing_Idle.fbx',
   run: 'Running.fbx',
   walk: 'Walking.fbx',
   throw: 'Goalie_Throw.fbx',
 };
 
 const EXTRA_CLIPS = {
+  standingIdle: 'Standing_Idle.fbx',
   sprint: 'Sprint.fbx',
   walkBack: 'Happy_Walk_Backward.fbx',
   jump: 'Jump.fbx',
+  crouchIdle: 'Crouching_Idle.fbx',
   crouchWalk: 'Crouched_Walking.fbx',
+  crawl: 'Crawling.fbx',
   strafeLeft: 'Left_Strafe.fbx',
   strafeRight: 'Right_Strafe.fbx',
   jogStrafeLeft: 'Jog_Strafe_Left.fbx',
@@ -131,6 +134,8 @@ export default function MixamoCharacter({
   isSkating = false,
   isGrounded = true,
   isAiming = false,
+  isCrouching = false,
+  isProne = false,
   moveForward = 0,
   moveRight = 0,
   aimPitch = 0,
@@ -314,10 +319,12 @@ export default function MixamoCharacter({
 
       if (!isGrounded && actions.jump) {
         desired = 'jump';
-      } else if (isAiming && isMoving) {
+      } else if (isProne && actions.crawl) {
+        desired = 'crawl';
+      } else if ((isAiming || isCrouching) && isMoving) {
         desired = actions.crouchWalk ? 'crouchWalk' : 'walk';
-      } else if (isAiming) {
-        desired = actions.crouchWalk ? 'crouchWalk' : 'idle';
+      } else if (isAiming || isCrouching) {
+        desired = actions.crouchIdle ? 'crouchIdle' : actions.crouchWalk ? 'crouchWalk' : 'idle';
       } else if (isMoving) {
         if (isStrafing) {
           if (moveRight > 0) {
@@ -357,8 +364,10 @@ export default function MixamoCharacter({
       // Fine-tune speed
       const active = actions[currentStateRef.current];
       if (active) {
-        if (isAiming && !isMoving && currentStateRef.current === 'crouchWalk') {
-          active.timeScale = 0.04; // holds tactical crouch stance when still
+        if (currentStateRef.current === 'crawl') {
+          active.timeScale = isMoving ? (moveForward < -0.15 ? -0.9 : 1.0) : 0.04;
+        } else if ((isAiming || isCrouching) && !isMoving && currentStateRef.current === 'crouchWalk') {
+          active.timeScale = 0.04; // holds crouch stance if crouchIdle still loading
         } else if (currentStateRef.current === 'sprint') {
           active.timeScale = isSkating ? 1.25 : 1.05;
         } else if (currentStateRef.current === 'jump') {

@@ -75,6 +75,8 @@ export default function PlayerController({
   const yaw = useRef(spawnPos.yaw || 0);
   const pitch = useRef(0.22);
   const isAiming = useRef(false);
+  const isCrouching = useRef(false);
+  const isProne = useRef(false);
   const lastThrowTime = useRef(0);
   const lastFootstepTime = useRef(0);
   const charYaw = useRef(spawnPos.yaw || 0);
@@ -100,6 +102,8 @@ export default function PlayerController({
     isSprinting: false,
     isGrounded: true,
     isAiming: false,
+    isCrouching: false,
+    isProne: false,
     moveForward: 0,
     moveRight: 0,
     throwAnimTime: 0,
@@ -121,6 +125,22 @@ export default function PlayerController({
       keys.current[e.code] = true;
       if (e.code === 'KeyE' && !isPaused && alive) {
         onInteractPickup?.();
+      } else if (e.code === 'KeyC' && !e.repeat && !isPaused && alive) {
+        isCrouching.current = !isCrouching.current;
+        if (isCrouching.current) isProne.current = false;
+        setAnimState((prev) => ({
+          ...prev,
+          isCrouching: isCrouching.current,
+          isProne: isProne.current,
+        }));
+      } else if (e.code === 'KeyZ' && !e.repeat && !isPaused && alive) {
+        isProne.current = !isProne.current;
+        if (isProne.current) isCrouching.current = false;
+        setAnimState((prev) => ({
+          ...prev,
+          isCrouching: isCrouching.current,
+          isProne: isProne.current,
+        }));
       }
     };
     const onKeyUp = (e) => {
@@ -266,9 +286,12 @@ export default function PlayerController({
     const sprinting = !!(keys.current['ShiftLeft'] || keys.current['ShiftRight'] || touchInputRef?.current?.sprint);
 
     let speed = PLAYER_CONFIG.WALK_SPEED;
-    if (isAiming.current) speed = PLAYER_CONFIG.AIM_WALK_SPEED;
+    if (isProne.current) speed = 2.0;
+    else if (isAiming.current || isCrouching.current) speed = PLAYER_CONFIG.AIM_WALK_SPEED;
     else if (isSkating) speed = PLAYER_CONFIG.SKATE_SPEED;
-    else if (sprinting) speed = PLAYER_CONFIG.SPRINT_SPEED;
+    else if (sprinting) {
+      speed = PLAYER_CONFIG.SPRINT_SPEED;
+    }
 
     const v = vecs.current;
     if (hasInput && alive && !isPaused) {
@@ -409,6 +432,8 @@ export default function PlayerController({
           isSkating={isSkating}
           isGrounded={animState.isGrounded}
           isAiming={animState.isAiming}
+          isCrouching={animState.isCrouching}
+          isProne={animState.isProne}
           moveForward={animState.moveForward}
           moveRight={animState.moveRight}
           aimPitch={pitch.current}
