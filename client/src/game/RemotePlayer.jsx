@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import MixamoCharacter from './MixamoCharacter.jsx';
+import FemaleMannequinCharacter from './FemaleMannequinCharacter.jsx';
 import { SkateSnowTrail } from './SkatingShoesPickup.jsx';
 
 export default function RemotePlayer({ player }) {
@@ -36,24 +37,45 @@ export default function RemotePlayer({ player }) {
   return (
     <group>
       <group ref={groupRef} position={[player.x, player.y, player.z]}>
-        <MixamoCharacter
-          team={player.team}
-          variant={player.variant}
-          isMoving={player.isMoving}
-          isSprinting={player.isSprinting}
-          isSkating={player.isSkating}
-          isGrounded={player.isGrounded}
-          isAiming={!!player.isAiming}
-          moveForward={player.moveForward || 0}
-          moveRight={player.moveRight || 0}
-          aimPitch={player.pitch || 0}
-          throwAnimTime={throwAnimTime}
-          spawnProtected={player.spawnProtected}
-          alive={player.alive}
-          name={player.name}
-          health={player.health}
-          showOverhead
-        />
+        {player.variant === 'hana' || player.variant === 'sora' ? (
+          <FemaleMannequinCharacter
+            team={player.team}
+            variant={player.variant}
+            isMoving={player.isMoving}
+            isSprinting={player.isSprinting}
+            isSkating={player.isSkating}
+            isGrounded={player.isGrounded}
+            isAiming={!!player.isAiming}
+            moveForward={player.moveForward || 0}
+            moveRight={player.moveRight || 0}
+            aimPitch={player.pitch || 0}
+            throwAnimTime={throwAnimTime}
+            spawnProtected={player.spawnProtected}
+            alive={player.alive}
+            name={player.name}
+            health={player.health}
+            showOverhead
+          />
+        ) : (
+          <MixamoCharacter
+            team={player.team}
+            variant={player.variant}
+            isMoving={player.isMoving}
+            isSprinting={player.isSprinting}
+            isSkating={player.isSkating}
+            isGrounded={player.isGrounded}
+            isAiming={!!player.isAiming}
+            moveForward={player.moveForward || 0}
+            moveRight={player.moveRight || 0}
+            aimPitch={player.pitch || 0}
+            throwAnimTime={throwAnimTime}
+            spawnProtected={player.spawnProtected}
+            alive={player.alive}
+            name={player.name}
+            health={player.health}
+            showOverhead
+          />
+        )}
       </group>
       <SkateSnowTrail position={player} active={player.alive && player.isSkating && player.isMoving} />
     </group>

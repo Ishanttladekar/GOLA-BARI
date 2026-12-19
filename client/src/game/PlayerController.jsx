@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RigidBody, CapsuleCollider } from '@react-three/rapier';
 import * as THREE from 'three';
 import MixamoCharacter from './MixamoCharacter.jsx';
+import FemaleMannequinCharacter from './FemaleMannequinCharacter.jsx';
 import { PLAYER_CONFIG, WEAPON_CONFIG, MATCH_CONFIG, ARENA_CONFIG } from '@shared/constants.js';
 import { MAP_OBSTACLES } from '@shared/mapData.js';
 
@@ -57,6 +58,7 @@ export default function PlayerController({
   team = 'blue',
   variant = 'yuki',
   alive = true,
+  health = 100,
   ammo = MATCH_CONFIG.MAX_SNOWBALLS,
   isSkating = false,
   spawnProtected = false,
@@ -424,24 +426,45 @@ export default function PlayerController({
     >
       <CapsuleCollider args={[0.45, 0.42]} position={[0, 0.9, 0]} />
       <group ref={modelGroupRef}>
-        <MixamoCharacter
-          team={team}
-          variant={variant}
-          isMoving={animState.isMoving}
-          isSprinting={animState.isSprinting}
-          isSkating={isSkating}
-          isGrounded={animState.isGrounded}
-          isAiming={animState.isAiming}
-          isCrouching={animState.isCrouching}
-          isProne={animState.isProne}
-          moveForward={animState.moveForward}
-          moveRight={animState.moveRight}
-          aimPitch={pitch.current}
-          throwAnimTime={animState.throwAnimTime}
-          onThrowRelease={handleThrowRelease}
-          spawnProtected={spawnProtected}
-          alive={alive}
-        />
+        {variant === 'hana' || variant === 'sora' ? (
+          <FemaleMannequinCharacter
+            team={team}
+            variant={variant}
+            isMoving={animState.isMoving}
+            isSprinting={animState.isSprinting}
+            isSkating={isSkating}
+            isGrounded={animState.isGrounded}
+            isAiming={animState.isAiming}
+            isCrouching={animState.isCrouching}
+            moveForward={animState.moveForward}
+            moveRight={animState.moveRight}
+            aimPitch={pitch.current}
+            throwAnimTime={animState.throwAnimTime}
+            onThrowRelease={handleThrowRelease}
+            spawnProtected={spawnProtected}
+            alive={alive}
+            health={health}
+          />
+        ) : (
+          <MixamoCharacter
+            team={team}
+            variant={variant}
+            isMoving={animState.isMoving}
+            isSprinting={animState.isSprinting}
+            isSkating={isSkating}
+            isGrounded={animState.isGrounded}
+            isAiming={animState.isAiming}
+            isCrouching={animState.isCrouching}
+            isProne={animState.isProne}
+            moveForward={animState.moveForward}
+            moveRight={animState.moveRight}
+            aimPitch={pitch.current}
+            throwAnimTime={animState.throwAnimTime}
+            onThrowRelease={handleThrowRelease}
+            spawnProtected={spawnProtected}
+            alive={alive}
+          />
+        )}
       </group>
     </RigidBody>
   );

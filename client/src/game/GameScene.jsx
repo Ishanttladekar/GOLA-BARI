@@ -62,6 +62,7 @@ export default function GameScene({
               team={localPlayer.team}
               variant={localPlayer.variant}
               alive={localPlayer.alive}
+              health={localPlayer.health ?? 100}
               ammo={localPlayer.ammo ?? 40}
               isSkating={localPlayer.isSkating}
               spawnProtected={localPlayer.spawnProtected}
