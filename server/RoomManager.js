@@ -406,7 +406,7 @@ export class RoomManager {
       Number.isFinite(origin.z)
     ) {
       const d = Math.hypot(origin.x - player.x, origin.y - (player.y + 1.35), origin.z - player.z);
-      if (d <= 1.8) {
+      if (d <= 2.2) {
         ox = origin.x;
         oy = origin.y;
         oz = origin.z;

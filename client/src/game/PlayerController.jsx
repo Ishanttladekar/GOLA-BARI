@@ -7,6 +7,142 @@ import FemaleMannequinCharacter from './FemaleMannequinCharacter.jsx';
 import { PLAYER_CONFIG, WEAPON_CONFIG, MATCH_CONFIG, ARENA_CONFIG } from '@shared/constants.js';
 import { MAP_OBSTACLES } from '@shared/mapData.js';
 
+// Fast slab ray-AABB intersection (returns distance t >= minT or Infinity)
+function rayIntersectAABB(ox, oy, oz, dx, dy, dz, minX, minY, minZ, maxX, maxY, maxZ, minT) {
+  let tmin = -Infinity;
+  let tmax = Infinity;
+
+  if (Math.abs(dx) > 1e-6) {
+    const tx1 = (minX - ox) / dx;
+    const tx2 = (maxX - ox) / dx;
+    tmin = Math.max(tmin, Math.min(tx1, tx2));
+    tmax = Math.min(tmax, Math.max(tx1, tx2));
+  } else if (ox < minX || ox > maxX) return Infinity;
+
+  if (Math.abs(dy) > 1e-6) {
+    const ty1 = (minY - oy) / dy;
+    const ty2 = (maxY - oy) / dy;
+    tmin = Math.max(tmin, Math.min(ty1, ty2));
+    tmax = Math.min(tmax, Math.max(ty1, ty2));
+  } else if (oy < minY || oy > maxY) return Infinity;
+
+  if (Math.abs(dz) > 1e-6) {
+    const tz1 = (minZ - oz) / dz;
+    const tz2 = (maxZ - oz) / dz;
+    tmin = Math.max(tmin, Math.min(tz1, tz2));
+    tmax = Math.min(tmax, Math.max(tz1, tz2));
+  } else if (oz < minZ || oz > maxZ) return Infinity;
+
+  if (tmax >= Math.max(tmin, minT)) {
+    return tmin >= minT ? tmin : tmax;
+  }
+  return Infinity;
+}
+
+// Fast ray-sphere intersection (used for exact enemy head/body/leg crosshair locking)
+function rayIntersectSphere(ox, oy, oz, dx, dy, dz, cx, cy, cz, r, minT) {
+  const lx = cx - ox;
+  const ly = cy - oy;
+  const lz = cz - oz;
+  const tca = lx * dx + ly * dy + lz * dz;
+  if (tca < minT) return Infinity;
+  const d2 = lx * lx + ly * ly + lz * lz - tca * tca;
+  const r2 = r * r;
+  if (d2 > r2) return Infinity;
+  const thc = Math.sqrt(r2 - d2);
+  const t0 = tca - thc;
+  return t0 >= minT ? t0 : tca + thc >= minT ? tca + thc : Infinity;
+}
+
+// Find the exact 3D point directly under the center crosshair dot
+function computeCrosshairTarget(camPos, camDir, remotePlayers, out, maxDist = 75) {
+  const ox = camPos.x;
+  const oy = camPos.y;
+  const oz = camPos.z;
+  const dx = camDir.x;
+  const dy = camDir.y;
+  const dz = camDir.z;
+  const minT = 2.8; // ignore anything behind player's shoulder/camera
+  let bestT = maxDist;
+
+  // 1. Check enemy players (head, torso, legs spheres)
+  if (remotePlayers && remotePlayers.length) {
+    for (let i = 0; i < remotePlayers.length; i++) {
+      const rp = remotePlayers[i];
+      if (!rp || !rp.alive) continue;
+      for (const [offY, rad] of [
+        [PLAYER_CONFIG.HEAD_OFFSET_Y, 0.34],
+        [PLAYER_CONFIG.TORSO_OFFSET_Y ?? 0.96, 0.44],
+        [PLAYER_CONFIG.LEG_OFFSET_Y ?? 0.35, 0.38],
+      ]) {
+        const t = rayIntersectSphere(ox, oy, oz, dx, dy, dz, rp.x, rp.y + offY, rp.z, rad, minT);
+        if (t < bestT) bestT = t;
+      }
+    }
+  }
+
+  // 2. Check solid arena obstacles
+  for (let i = 0; i < MAP_OBSTACLES.length; i++) {
+    const obs = MAP_OBSTACLES[i];
+    const t = rayIntersectAABB(
+      ox,
+      oy,
+      oz,
+      dx,
+      dy,
+      dz,
+      obs.x - obs.w / 2,
+      obs.y - obs.h / 2,
+      obs.z - obs.d / 2,
+      obs.x + obs.w / 2,
+      obs.y + obs.h / 2,
+      obs.z + obs.d / 2,
+      minT
+    );
+    if (t < bestT) bestT = t;
+  }
+
+  // 3. Check ground plane (y = 0)
+  if (dy < -1e-4) {
+    const tGround = -oy / dy;
+    if (tGround >= minT && tGround < bestT) {
+      bestT = tGround;
+    }
+  }
+
+  out.set(ox + dx * bestT, oy + dy * bestT, oz + dz * bestT);
+  return out;
+}
+
+// Exact ballistic parabolic velocity direction so the snowball hits the crosshair despite gravity!
+function solveBallisticDirection(origin, target, speed, gravity, out) {
+  const rx = target.x - origin.x;
+  const ry = target.y - origin.y;
+  const rz = target.z - origin.z;
+  const dxz = Math.hypot(rx, rz);
+
+  if (dxz < 0.05) {
+    return out.set(rx, ry, rz).normalize();
+  }
+
+  const v2 = speed * speed;
+  const disc = v2 * v2 - gravity * (gravity * dxz * dxz + 2 * ry * v2);
+
+  if (disc >= 0) {
+    // Low flat direct trajectory (matches PUBG / fast snowball throw)
+    const tanTheta = (v2 - Math.sqrt(disc)) / (gravity * dxz);
+    const invLen = 1 / Math.hypot(1, tanTheta);
+    const cosTheta = invLen;
+    const sinTheta = tanTheta * invLen;
+    const ux = rx / dxz;
+    const uz = rz / dxz;
+    return out.set(ux * cosTheta, sinTheta, uz * cosTheta).normalize();
+  }
+
+  // Out of range fallback: direct normalized vector with gentle lift
+  return out.set(rx, ry + 0.15 * dxz, rz).normalize();
+}
+
 // Fast obstacle/wall check so the over-the-shoulder camera never clips inside cover
 function resolveCameraWallCollision(origin, desired, out) {
   out.copy(desired);
@@ -68,6 +204,7 @@ export default function PlayerController({
   onInteractPickup,
   touchInputRef,
   onAimChange,
+  remotePlayersRef,
 }) {
   const rbRef = useRef();
   const modelGroupRef = useRef();
@@ -219,25 +356,36 @@ export default function PlayerController({
 
     // Snap character toward camera aim direction for authentic PUBG throw
     charYaw.current = yaw.current;
-
-    // Lock crosshair target point at click moment; snowball releases on animation event!
-    const camDir = new THREE.Vector3();
-    camera.getWorldDirection(camDir).normalize();
-    const targetPoint = camera.position.clone().addScaledVector(camDir, 38);
-    pendingAimTargetRef.current = targetPoint;
   };
 
-  // Called by AnimeCharacter at the EXACT frame the snowball leaves the RIGHT hand!
+  // Called at the EXACT release frame: casts live crosshair ray + exact ballistic gravity solve!
   const handleThrowRelease = (handWorldPos) => {
     if (!alive) return;
     const camDir = new THREE.Vector3();
     camera.getWorldDirection(camDir).normalize();
-    const targetPoint =
-      pendingAimTargetRef.current || camera.position.clone().addScaledVector(camDir, 38);
-    pendingAimTargetRef.current = null;
+
+    const targetPoint = new THREE.Vector3();
+    const enemies = (remotePlayersRef?.current || []).filter((p) => p && p.team !== team);
+    computeCrosshairTarget(camera.position, camDir, enemies, targetPoint, 75);
 
     const originVec = new THREE.Vector3(handWorldPos.x, handWorldPos.y, handWorldPos.z);
-    const dirVec = targetPoint.clone().sub(originVec).normalize();
+    // Keep throw origin safely on the front/right side if hand slightly clipped
+    if (rbRef.current) {
+      const pPos = rbRef.current.translation();
+      const d = Math.hypot(originVec.x - pPos.x, originVec.y - (pPos.y + 1.35), originVec.z - pPos.z);
+      if (!Number.isFinite(d) || d > 2.0) {
+        originVec.set(pPos.x + camDir.x * 0.65, pPos.y + 1.48, pPos.z + camDir.z * 0.65);
+      }
+    }
+
+    const dirVec = new THREE.Vector3();
+    solveBallisticDirection(
+      originVec,
+      targetPoint,
+      WEAPON_CONFIG.SNOWBALL_SPEED,
+      WEAPON_CONFIG.SNOWBALL_GRAVITY,
+      dirVec
+    );
 
     onThrowSnowball?.(
       { x: originVec.x, y: originVec.y, z: originVec.z },

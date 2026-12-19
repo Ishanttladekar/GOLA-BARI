@@ -36,6 +36,8 @@ export default function GameScene({
   onAimChange,
 }) {
   const localPosRef = useRef({ x: spawnPos.x, y: spawnPos.y, z: spawnPos.z });
+  const remotePlayersRef = useRef(remotePlayers);
+  remotePlayersRef.current = remotePlayers;
 
   const handlePos = (data) => {
     localPosRef.current = { x: data.x, y: data.y, z: data.z };
@@ -84,6 +86,7 @@ export default function GameScene({
               onInteractPickup={onInteractPickup}
               touchInputRef={touchInputRef}
               onAimChange={onAimChange}
+              remotePlayersRef={remotePlayersRef}
             />
           )}
         </Physics>
