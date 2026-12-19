@@ -33,6 +33,15 @@ function stripPelvisXZ(clip) {
   return cloned;
 }
 
+const UPPER_BODY_RE = /(spine|neck|head|clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/i;
+
+function makeUpperBodyClip(clip, newName) {
+  const cloned = clip.clone();
+  cloned.name = newName;
+  cloned.tracks = cloned.tracks.filter((t) => UPPER_BODY_RE.test(t.name));
+  return cloned;
+}
+
 function loadFemaleAssets() {
   if (femalePromise) return femalePromise;
 
@@ -59,6 +68,9 @@ function loadFemaleAssets() {
         throwGltf.animations.find((a) => /throw/i.test(a.name)) || throwGltf.animations[0];
       clips['Overhand throw'] = stripPelvisXZ(throwRaw);
     }
+    if (clips['Overhand throw']) {
+      clips['Overhand throw upper'] = makeUpperBodyClip(clips['Overhand throw'], 'Overhand throw upper');
+    }
 
     return { template: scene, scale, offsetY, clips };
   });
@@ -78,7 +90,7 @@ function findBone(root, name) {
   return found;
 }
 
-const ONE_SHOT_CLIPS = new Set(['Overhand throw', 'Death', 'Jump takeoff', 'Hit']);
+const ONE_SHOT_CLIPS = new Set(['Overhand throw', 'Overhand throw upper', 'Death', 'Jump takeoff', 'Hit']);
 
 export default function FemaleMannequinCharacter({
   team = 'blue',
@@ -109,6 +121,7 @@ export default function FemaleMannequinCharacter({
   const actionsRef = useRef({});
   const currentStateRef = useRef(null);
   const isThrowingRef = useRef(false);
+  const activeThrowActionRef = useRef(null);
   const isHitRef = useRef(false);
   const isDeadRef = useRef(false);
   const wasGroundedRef = useRef(true);
@@ -213,16 +226,22 @@ export default function FemaleMannequinCharacter({
     rightHandRef.current = findBone(model, 'hand_r');
 
     const onFinished = (e) => {
-      if (e.action === actions['Overhand throw']) {
+      if (e.action === activeThrowActionRef.current) {
+        const wasUpper = e.action === actions['Overhand throw upper'];
         isThrowingRef.current = false;
-        const resumeKey =
-          currentStateRef.current && !ONE_SHOT_CLIPS.has(currentStateRef.current)
-            ? currentStateRef.current
-            : 'Idle';
-        const resume = actions[resumeKey] || actions['Idle'];
-        if (resume) {
-          resume.reset().setEffectiveWeight(1).play();
-          e.action.crossFadeTo(resume, 0.08, false);
+        activeThrowActionRef.current = null;
+        if (wasUpper) {
+          e.action.fadeOut(0.08);
+        } else {
+          const resumeKey =
+            currentStateRef.current && !ONE_SHOT_CLIPS.has(currentStateRef.current)
+              ? currentStateRef.current
+              : 'Idle';
+          const resume = actions[resumeKey] || actions['Idle'];
+          if (resume) {
+            resume.reset().setEffectiveWeight(1).play();
+            e.action.crossFadeTo(resume, 0.08, false);
+          }
         }
       } else if (e.action === actions['Hit']) {
         isHitRef.current = false;
@@ -256,14 +275,19 @@ export default function FemaleMannequinCharacter({
     lastThrowTimeRef.current = throwAnimTime;
 
     const actions = actionsRef.current;
-    const throwAction = actions['Overhand throw'];
+    // Keep legs running/jogging/strafing smoothly by layering upper-body throw when moving!
+    const useUpper = isMoving && actions['Overhand throw upper'];
+    const throwAction = useUpper ? actions['Overhand throw upper'] : actions['Overhand throw'];
     if (!throwAction) return;
 
     isThrowingRef.current = true;
+    activeThrowActionRef.current = throwAction;
     isHitRef.current = false;
-    Object.entries(actions).forEach(([k, act]) => {
-      if (k !== 'Overhand throw' && k !== 'Death') act.fadeOut(0.08);
-    });
+    if (!useUpper) {
+      Object.entries(actions).forEach(([k, act]) => {
+        if (k !== 'Overhand throw' && k !== 'Overhand throw upper' && k !== 'Death') act.fadeOut(0.08);
+      });
+    }
     throwAction.reset();
     throwAction.enabled = true;
     throwAction.setEffectiveWeight(1);
@@ -326,7 +350,8 @@ export default function FemaleMannequinCharacter({
     const delta = Math.min(rawDelta, 0.05);
     const actions = actionsRef.current;
 
-    if (alive && !isThrowingRef.current && !isHitRef.current) {
+    const isFullBodyThrow = isThrowingRef.current && activeThrowActionRef.current === actions['Overhand throw'];
+    if (alive && !isFullBodyThrow && !isHitRef.current) {
       const isStrafing = Math.abs(moveRight) > 0.35 && Math.abs(moveForward) < 0.35;
       let desired = 'Idle';
 
@@ -400,7 +425,7 @@ export default function FemaleMannequinCharacter({
 
     // Exact snowball release event at the REAL forward-whip peak of `female-mannequin-overhand-throw.glb`!
     // Data verified: 0-30% wind-up back, 60-72% forward snap release -> RELEASE_AT = 0.62 (~210ms at 2.4x)
-    const throwAction = actions['Overhand throw'];
+    const throwAction = activeThrowActionRef.current || actions['Overhand throw'];
     if (alive && isThrowingRef.current && throwAction && throwAction.getClip()) {
       const duration = Math.max(0.01, throwAction.getClip().duration);
       const progress = throwAction.time / duration;

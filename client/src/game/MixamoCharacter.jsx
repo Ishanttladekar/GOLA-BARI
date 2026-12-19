@@ -56,6 +56,15 @@ function stripRootMotionXZ(clip, newName) {
   return cloned;
 }
 
+const UPPER_BODY_RE = /(spine|neck|head|shoulder|arm|hand|thumb|index|middle|ring|pinky)/i;
+
+function makeUpperBodyClip(clip, newName) {
+  const cloned = clip.clone();
+  cloned.name = newName;
+  cloned.tracks = cloned.tracks.filter((t) => UPPER_BODY_RE.test(t.name));
+  return cloned;
+}
+
 function loadCoreAssets() {
   if (coreAssetsPromise) return coreAssetsPromise;
 
@@ -80,6 +89,9 @@ function loadCoreAssets() {
     for (const [key, fbx] of entries) {
       const raw = fbx.animations?.[0];
       if (raw) clips[key] = stripRootMotionXZ(raw, key);
+    }
+    if (clips.throw) {
+      clips.throwUpper = makeUpperBodyClip(clips.throw, 'throwUpper');
     }
 
     return { template, scale, offsetY, clips };
@@ -155,6 +167,7 @@ export default function MixamoCharacter({
   const actionsRef = useRef({});
   const currentStateRef = useRef(null);
   const isThrowingRef = useRef(false);
+  const activeThrowActionRef = useRef(null);
   const wasGroundedRef = useRef(true);
   const rightHandRef = useRef(null);
   const snowballRef = useRef(null);
@@ -226,7 +239,7 @@ export default function MixamoCharacter({
     const registerClip = (key, clip) => {
       if (!clip || actions[key]) return;
       const action = mixer.clipAction(clip);
-      if (key === 'throw' || key === 'jump') {
+      if (key === 'throw' || key === 'throwUpper' || key === 'jump') {
         action.setLoop(THREE.LoopOnce, 1);
         action.clampWhenFinished = true;
       } else {
@@ -259,15 +272,21 @@ export default function MixamoCharacter({
     });
 
     const onFinished = (e) => {
-      if (e.action === actions.throw) {
+      if (e.action === activeThrowActionRef.current) {
+        const wasUpper = e.action === actions.throwUpper;
         isThrowingRef.current = false;
-        const resumeKey = currentStateRef.current && currentStateRef.current !== 'throw'
-          ? currentStateRef.current
-          : 'idle';
-        const resume = actions[resumeKey] || actions.idle;
-        if (resume) {
-          resume.reset().setEffectiveWeight(1).play();
-          e.action.crossFadeTo(resume, 0.08, false);
+        activeThrowActionRef.current = null;
+        if (wasUpper) {
+          e.action.fadeOut(0.08);
+        } else {
+          const resumeKey = currentStateRef.current && currentStateRef.current !== 'throw'
+            ? currentStateRef.current
+            : 'idle';
+          const resume = actions[resumeKey] || actions.idle;
+          if (resume) {
+            resume.reset().setEffectiveWeight(1).play();
+            e.action.crossFadeTo(resume, 0.08, false);
+          }
         }
       }
     };
@@ -300,14 +319,20 @@ export default function MixamoCharacter({
     lastThrowTimeRef.current = throwAnimTime;
 
     const actions = actionsRef.current;
-    const throwAction = actions.throw;
+    // Keep legs running smoothly by layering upper-body throw clip when moving!
+    const useUpper = isMoving && actions.throwUpper;
+    const throwAction = useUpper ? actions.throwUpper : actions.throw;
     if (!throwAction) return;
 
     isThrowingRef.current = true;
-    Object.entries(actions).forEach(([k, act]) => {
-      if (k !== 'throw') act.fadeOut(0.08);
-    });
+    activeThrowActionRef.current = throwAction;
+    if (!useUpper) {
+      Object.entries(actions).forEach(([k, act]) => {
+        if (k !== 'throw' && k !== 'throwUpper') act.fadeOut(0.08);
+      });
+    }
     throwAction.reset();
+    throwAction.enabled = true;
     throwAction.setEffectiveWeight(1);
     throwAction.timeScale = 2.4; // fast AND readable forward whip release
     throwAction.fadeIn(0.05).play();
@@ -319,8 +344,10 @@ export default function MixamoCharacter({
     const delta = Math.min(rawDelta, 0.05);
     const actions = actionsRef.current;
 
-    // Pick best matching clip across all 12 Mixamo animations!
-    if (!isThrowingRef.current) {
+    // Pick best matching clip across all 12+ Mixamo animations!
+    // Keeps lower-body running/sprinting during upper-body throw!
+    const isFullBodyThrow = isThrowingRef.current && activeThrowActionRef.current === actions.throw;
+    if (!isFullBodyThrow) {
       let desired = 'idle';
       const isStrafing = Math.abs(moveRight) > 0.35 && Math.abs(moveForward) < 0.35;
 
@@ -393,7 +420,7 @@ export default function MixamoCharacter({
     mixer.update(delta);
 
     // Exact animation release event from Mixamo RightHand bone with fresh world matrix
-    const throwAction = actions.throw;
+    const throwAction = activeThrowActionRef.current || actions.throw;
     if (isThrowingRef.current && throwAction && throwAction.getClip()) {
       const duration = Math.max(0.01, throwAction.getClip().duration);
       const progress = throwAction.time / duration;
