@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { RigidBody, CapsuleCollider } from '@react-three/rapier';
 import * as THREE from 'three';
-import AnimeCharacter from './AnimeCharacter.jsx';
+import MixamoCharacter from './MixamoCharacter.jsx';
 import { PLAYER_CONFIG, WEAPON_CONFIG, MATCH_CONFIG, ARENA_CONFIG } from '@shared/constants.js';
 import { MAP_OBSTACLES } from '@shared/mapData.js';
 
@@ -401,7 +401,7 @@ export default function PlayerController({
     >
       <CapsuleCollider args={[0.45, 0.42]} position={[0, 0.9, 0]} />
       <group ref={modelGroupRef}>
-        <AnimeCharacter
+        <MixamoCharacter
           team={team}
           variant={variant}
           isMoving={animState.isMoving}
