@@ -75,7 +75,7 @@ export default function PlayerController({
 
   const keys = useRef({});
   const yaw = useRef(spawnPos.yaw || 0);
-  const pitch = useRef(0.22);
+  const pitch = useRef(0.06);
   const isAiming = useRef(false);
   const isCrouching = useRef(false);
   const isProne = useRef(false);
@@ -368,10 +368,12 @@ export default function PlayerController({
       }));
     }
 
-    // Smooth third-person camera behind & slightly right-shoulder (scope zoom on RMB)
-    const camDist = isAiming.current ? 2.4 : 5.2;
-    const shoulderOffset = isAiming.current ? 0.58 : 0.45;
-    const targetFov = isAiming.current ? 36 : 60;
+    // Exact PUBG Mobile TPP over-the-shoulder camera:
+    // Character sits in the lower-left third; crosshair floats cleanly ABOVE & RIGHT of head!
+    const stanceDrop = isProne.current ? 0.95 : isCrouching.current || isAiming.current ? 0.35 : 0;
+    const camDist = isAiming.current ? 2.25 : 3.7;
+    const shoulderOffset = isAiming.current ? 0.78 : 0.85;
+    const targetFov = isAiming.current ? 38 : 58;
     if (Math.abs(camera.fov - targetFov) > 0.2) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, delta * 10);
       camera.updateProjectionMatrix();
@@ -384,8 +386,9 @@ export default function PlayerController({
     );
     v.camRight.set(Math.cos(yaw.current), 0, -Math.sin(yaw.current));
 
+    const focusY = pos.y + (isAiming.current ? 1.85 : 1.98) - stanceDrop;
     v.focus
-      .set(pos.x, pos.y + 1.48, pos.z)
+      .set(pos.x, focusY, pos.z)
       .addScaledVector(v.camRight, -shoulderOffset);
     v.desiredCam.copy(v.focus).addScaledVector(v.camForward, -camDist);
 
@@ -393,7 +396,7 @@ export default function PlayerController({
     resolveCameraWallCollision(v.focus, v.desiredCam, v.safeCam);
 
     camera.position.lerp(v.safeCam, Math.min(1, delta * 16));
-    v.lookTarget.copy(v.focus).addScaledVector(v.camForward, 10);
+    v.lookTarget.copy(v.focus).addScaledVector(v.camForward, 14);
     camera.lookAt(v.lookTarget);
 
     // Report state to parent / network
