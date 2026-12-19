@@ -161,15 +161,11 @@ export default function FemaleMannequinCharacter({
     cloned.scale.setScalar(assets.scale);
     cloned.position.set(0, assets.offsetY, 0);
 
-    const bodyMat = new THREE.MeshStandardMaterial({
+    const bodyMat = new THREE.MeshLambertMaterial({
       color: teamColor,
-      roughness: 0.52,
-      metalness: 0.14,
     });
-    const jointMat = new THREE.MeshStandardMaterial({
+    const jointMat = new THREE.MeshLambertMaterial({
       color: secondaryColor,
-      roughness: 0.38,
-      metalness: 0.38,
     });
 
     let meshIndex = 0;
@@ -409,16 +405,12 @@ export default function FemaleMannequinCharacter({
 
     mixer.update(delta);
 
-    // Update full skeleton world matrices so `hand_r` is 100% current for this frame!
-    const root = rootGroupRef.current;
-    if (root) {
-      root.updateMatrixWorld(true);
-    }
-
-    // Track right-hand bone position cleanly in local space (React StrictMode safe!)
+    // Track right-hand bone position without rebuilding the full hierarchy every frame
     const handBone = rightHandRef.current;
     const sb = snowballRef.current;
+    const root = rootGroupRef.current;
     if (handBone && sb && root) {
+      handBone.updateWorldMatrix(true, false);
       handBone.getWorldPosition(tmpHandWorld.current);
       tmpHandLocal.current.copy(tmpHandWorld.current);
       root.worldToLocal(tmpHandLocal.current);
@@ -436,6 +428,7 @@ export default function FemaleMannequinCharacter({
       if (progress >= RELEASE_AT && lastReleaseTimeRef.current !== throwAnimTime) {
         lastReleaseTimeRef.current = throwAnimTime;
         if (onThrowRelease && handBone) {
+          root?.updateMatrixWorld(true);
           handBone.getWorldPosition(tmpHandWorld.current);
           onThrowRelease({
             x: tmpHandWorld.current.x,
@@ -544,14 +537,8 @@ export default function FemaleMannequinCharacter({
 
       {/* Properly sized palm snowball following `hand_r` smoothly in useFrame */}
       <mesh ref={snowballRef} position={[0, 1, 0]}>
-        <sphereGeometry args={[0.09, 10, 10]} />
-        <meshStandardMaterial
-          map={tex.snowballMap}
-          bumpMap={tex.snowBump}
-          bumpScale={0.04}
-          color="#f2f6fa"
-          roughness={0.86}
-        />
+        <sphereGeometry args={[0.09, 8, 8]} />
+        <meshLambertMaterial map={tex.snowballMap} color="#f2f6fa" />
       </mesh>
     </group>
   );

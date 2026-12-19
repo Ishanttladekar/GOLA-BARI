@@ -110,11 +110,8 @@ export default function SnowballSystem({ projectilesRef, impacts, onAddImpact })
           <sphereGeometry args={[WEAPON_CONFIG.SNOWBALL_RADIUS, 10, 10]} />
           <meshStandardMaterial
             map={tex.snowballMap}
-            bumpMap={tex.snowBump}
-            bumpScale={0.05}
             color={sb.team === 'blue' ? '#eaf4fc' : '#fceeee'}
-            roughness={0.82}
-            metalness={0.02}
+            roughness={0.85}
           />
         </mesh>
       ))}

@@ -202,15 +202,11 @@ export default function MixamoCharacter({
     cloned.scale.setScalar(assets.scale);
     cloned.position.set(0, assets.offsetY, 0);
 
-    const primaryMat = new THREE.MeshStandardMaterial({
+    const primaryMat = new THREE.MeshLambertMaterial({
       color: teamColor,
-      roughness: 0.56,
-      metalness: 0.08,
     });
-    const darkMat = new THREE.MeshStandardMaterial({
+    const darkMat = new THREE.MeshLambertMaterial({
       color: secondaryColor,
-      roughness: 0.44,
-      metalness: 0.25,
     });
 
     cloned.traverse((obj) => {
@@ -542,14 +538,8 @@ export default function MixamoCharacter({
 
       {/* Snowball attached directly to real Mixamo RightHand bone */}
       <mesh ref={snowballRef}>
-        <sphereGeometry args={[0.115, 10, 10]} />
-        <meshStandardMaterial
-          map={tex.snowballMap}
-          bumpMap={tex.snowBump}
-          bumpScale={0.04}
-          color="#f2f6fa"
-          roughness={0.86}
-        />
+        <sphereGeometry args={[0.115, 8, 8]} />
+        <meshLambertMaterial map={tex.snowballMap} color="#f2f6fa" />
       </mesh>
     </group>
   );

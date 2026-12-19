@@ -48,27 +48,23 @@ export default function GameScene({
       gl={{
         antialias: false,
         powerPreference: 'high-performance',
-        toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.05,
+        toneMapping: THREE.LinearToneMapping,
+        toneMappingExposure: 1.0,
         stencil: false,
+        depth: true,
       }}
-      camera={{ position: [0, 8, 12], fov: 58, near: 0.1, far: 280 }}
+      camera={{ position: [0, 8, 12], fov: 58, near: 0.2, far: 260 }}
     >
       <color attach="background" args={['#cfe2f2']} />
-      <fog attach="fog" args={['#d6e7f4', 52, 205]} />
+      <fog attach="fog" args={['#d6e7f4', 52, 200]} />
       <SkyDome />
 
-      <ambientLight intensity={0.48} color="#dce8f5" />
-      <hemisphereLight args={['#a8ccf0', '#cad5e0', 0.78]} />
+      <ambientLight intensity={0.55} color="#dce8f5" />
+      <hemisphereLight args={['#a8ccf0', '#cad5e0', 0.8]} />
       <directionalLight
         position={[42, 52, -32]}
-        intensity={1.65}
+        intensity={1.45}
         color="#fff6e5"
-      />
-      <directionalLight
-        position={[-30, 24, 30]}
-        intensity={0.38}
-        color="#bfd9f5"
       />
 
       <Suspense fallback={null}>
@@ -110,7 +106,7 @@ export default function GameScene({
           onAddImpact={onAddImpact}
         />
 
-        <Snowfall count={180} />
+        <Snowfall count={100} />
       </Suspense>
     </Canvas>
   );
