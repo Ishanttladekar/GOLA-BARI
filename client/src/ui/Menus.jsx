@@ -74,8 +74,38 @@ const btnSecondary = {
 
 export function MainMenuScreen({ playerName, setPlayerName, onPlay }) {
   return (
-    <div style={{ position: 'relative', width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ position: 'relative', width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 28, padding: '0 24px', overflow: 'hidden' }}>
       <SnowyBackdrop />
+      {/* Blue Team Hero Showcase (Left) */}
+      <div
+        style={{
+          zIndex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
+        <div
+          style={{
+            width: 'clamp(140px, 18vw, 240px)',
+            aspectRatio: '2 / 3',
+            borderRadius: 18,
+            overflow: 'hidden',
+            border: '2px solid rgba(56, 189, 248, 0.7)',
+            boxShadow: '0 16px 40px rgba(56, 189, 248, 0.25)',
+            background: '#0f172a',
+          }}
+        >
+          <img
+            src="/avatars/blue_hero.jpg"
+            alt="Blue Team Hero"
+            style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }}
+          />
+        </div>
+        <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: 2, color: '#38bdf8' }}>BLUE TEAM</div>
+      </div>
+
       <div style={cardStyle}>
         <div style={{ textAlign: 'center', marginBottom: 26 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, color: '#38bdf8', fontWeight: 800, fontSize: 13, letterSpacing: 2 }}>
@@ -124,6 +154,36 @@ export function MainMenuScreen({ playerName, setPlayerName, onPlay }) {
         <button onClick={onPlay} style={{ ...btnPrimary, width: '100%' }}>
           <Swords size={20} /> ENTER ARENA
         </button>
+      </div>
+
+      {/* Red Team Hero Showcase (Right) */}
+      <div
+        style={{
+          zIndex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
+        <div
+          style={{
+            width: 'clamp(140px, 18vw, 240px)',
+            aspectRatio: '2 / 3',
+            borderRadius: 18,
+            overflow: 'hidden',
+            border: '2px solid rgba(251, 113, 133, 0.7)',
+            boxShadow: '0 16px 40px rgba(244, 63, 94, 0.25)',
+            background: '#0f172a',
+          }}
+        >
+          <img
+            src="/avatars/red_hero.jpg"
+            alt="Red Team Hero"
+            style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }}
+          />
+        </div>
+        <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: 2, color: '#fb7185' }}>RED TEAM</div>
       </div>
     </div>
   );

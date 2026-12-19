@@ -163,7 +163,8 @@ export default function MixamoCharacter({
   const tmpWorldPos = useRef(new THREE.Vector3());
 
   const toonGradient = useMemo(() => getToonGradient(), []);
-  const teamColor = team === 'blue' ? '#2563eb' : '#dc2626';
+  const teamColor = team === 'blue' ? '#3668a8' : '#c81e32';
+  const secondaryColor = team === 'blue' ? '#1f242d' : '#1b5e6b';
   const accentColor = team === 'blue' ? '#38bdf8' : '#fb7185';
 
   useEffect(() => {
@@ -193,7 +194,7 @@ export default function MixamoCharacter({
       gradientMap: toonGradient,
     });
     const darkMat = new THREE.MeshToonMaterial({
-      color: '#1e293b',
+      color: secondaryColor,
       gradientMap: toonGradient,
     });
 
@@ -212,7 +213,7 @@ export default function MixamoCharacter({
     });
 
     return cloned;
-  }, [assets, teamColor, toonGradient]);
+  }, [assets, teamColor, secondaryColor, toonGradient]);
 
   // Setup AnimationMixer + core clips + lazy-load remaining 8 directional clips + RightHand snowball
   useEffect(() => {

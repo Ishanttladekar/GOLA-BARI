@@ -122,7 +122,8 @@ export default function FemaleMannequinCharacter({
   const tmpHandLocal = useRef(new THREE.Vector3());
 
   const toonGradient = useMemo(() => getToonGradient(), []);
-  const teamColor = team === 'blue' ? '#2563eb' : '#e11d48';
+  const teamColor = team === 'blue' ? '#3668a8' : '#c81e32';
+  const secondaryColor = team === 'blue' ? '#1f242d' : '#1b5e6b';
   const accentColor = team === 'blue' ? '#38bdf8' : '#fb7185';
 
   useEffect(() => {
@@ -152,7 +153,7 @@ export default function FemaleMannequinCharacter({
       gradientMap: toonGradient,
     });
     const jointMat = new THREE.MeshToonMaterial({
-      color: '#1e293b',
+      color: secondaryColor,
       gradientMap: toonGradient,
     });
 
@@ -173,7 +174,7 @@ export default function FemaleMannequinCharacter({
     });
 
     return cloned;
-  }, [assets, teamColor, toonGradient]);
+  }, [assets, teamColor, secondaryColor, toonGradient]);
 
   // Setup AnimationMixer & immediately evaluate Idle pose so she NEVER flashes T-pose!
   useEffect(() => {
