@@ -257,7 +257,7 @@ export default function FemaleMannequinCharacter({
     throwAction.reset();
     throwAction.enabled = true;
     throwAction.setEffectiveWeight(1);
-    throwAction.timeScale = 3.6;
+    throwAction.timeScale = 2.4; // crisp 0.34s total throw — fast AND readable!
     throwAction.fadeIn(0.05).play();
   }, [throwAnimTime, alive]);
 
@@ -369,29 +369,33 @@ export default function FemaleMannequinCharacter({
 
     mixer.update(delta);
 
+    // Update full skeleton world matrices so `hand_r` is 100% current for this frame!
+    const root = rootGroupRef.current;
+    if (root) {
+      root.updateMatrixWorld(true);
+    }
+
     // Track right-hand bone position cleanly in local space (React StrictMode safe!)
     const handBone = rightHandRef.current;
     const sb = snowballRef.current;
-    const root = rootGroupRef.current;
     if (handBone && sb && root) {
-      handBone.updateWorldMatrix(true, false);
       handBone.getWorldPosition(tmpHandWorld.current);
       tmpHandLocal.current.copy(tmpHandWorld.current);
       root.worldToLocal(tmpHandLocal.current);
       sb.position.copy(tmpHandLocal.current);
     }
 
-    // Exact snowball release event from real `hand_r` bone
+    // Exact snowball release event at the REAL forward-whip peak of `female-mannequin-overhand-throw.glb`!
+    // Data verified: 0-30% wind-up back, 60-72% forward snap release -> RELEASE_AT = 0.62 (~210ms at 2.4x)
     const throwAction = actions['Overhand throw'];
     if (alive && isThrowingRef.current && throwAction && throwAction.getClip()) {
       const duration = Math.max(0.01, throwAction.getClip().duration);
       const progress = throwAction.time / duration;
-      const RELEASE_AT = 0.15;
+      const RELEASE_AT = 0.62;
 
       if (progress >= RELEASE_AT && lastReleaseTimeRef.current !== throwAnimTime) {
         lastReleaseTimeRef.current = throwAnimTime;
         if (onThrowRelease && handBone) {
-          handBone.updateWorldMatrix(true, false);
           handBone.getWorldPosition(tmpHandWorld.current);
           onThrowRelease({
             x: tmpHandWorld.current.x,

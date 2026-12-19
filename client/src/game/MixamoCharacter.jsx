@@ -304,7 +304,7 @@ export default function MixamoCharacter({
     });
     throwAction.reset();
     throwAction.setEffectiveWeight(1);
-    throwAction.timeScale = 3.6; // ultra-fast snappy throw
+    throwAction.timeScale = 2.4; // fast AND readable forward whip release
     throwAction.fadeIn(0.05).play();
   }, [throwAnimTime, alive]);
 
@@ -384,18 +384,18 @@ export default function MixamoCharacter({
 
     mixer.update(delta);
 
-    // Exact animation release event from Mixamo RightHand bone
+    // Exact animation release event from Mixamo RightHand bone with fresh world matrix
     const throwAction = actions.throw;
     if (isThrowingRef.current && throwAction && throwAction.getClip()) {
       const duration = Math.max(0.01, throwAction.getClip().duration);
       const progress = throwAction.time / duration;
-      const RELEASE_AT = 0.15;
+      const RELEASE_AT = 0.44;
 
       if (progress >= RELEASE_AT && lastReleaseTimeRef.current !== throwAnimTime) {
         lastReleaseTimeRef.current = throwAnimTime;
         const handBone = rightHandRef.current;
         if (onThrowRelease && handBone) {
-          handBone.updateWorldMatrix(true, false);
+          model?.updateMatrixWorld(true);
           handBone.getWorldPosition(tmpWorldPos.current);
           onThrowRelease({
             x: tmpWorldPos.current.x,
