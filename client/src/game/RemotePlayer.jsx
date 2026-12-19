@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
-import MixamoCharacter from './MixamoCharacter.jsx';
+import MarcusCharacter from './MarcusCharacter.jsx';
 import { SkateSnowTrail } from './SkatingShoesPickup.jsx';
 
 export default function RemotePlayer({ player }) {
@@ -36,7 +36,7 @@ export default function RemotePlayer({ player }) {
   return (
     <group>
       <group ref={groupRef} position={[player.x, player.y, player.z]}>
-        <MixamoCharacter
+        <MarcusCharacter
           team={player.team}
           variant={player.variant}
           isMoving={player.isMoving}
