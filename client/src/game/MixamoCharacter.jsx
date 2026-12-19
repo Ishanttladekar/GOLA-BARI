@@ -7,18 +7,35 @@ import * as THREE from 'three';
 import { getToonGradient } from './toonMaterial.js';
 import AnimeCharacter from './AnimeCharacter.jsx';
 
-const IDLE_URL = '/models/Standing_Idle.fbx';
-const RUNNING_URL = '/models/Running.fbx';
-const THROW_URL = '/models/Goalie_Throw.fbx';
+const BASE = '/models/mixamo/';
+
+const CORE_CLIPS = {
+  idle: 'Standing_Idle.fbx',
+  run: 'Running.fbx',
+  walk: 'Walking.fbx',
+  throw: 'Goalie_Throw.fbx',
+};
+
+const EXTRA_CLIPS = {
+  sprint: 'Sprint.fbx',
+  walkBack: 'Happy_Walk_Backward.fbx',
+  jump: 'Jump.fbx',
+  crouchWalk: 'Crouched_Walking.fbx',
+  strafeLeft: 'Left_Strafe.fbx',
+  strafeRight: 'Right_Strafe.fbx',
+  jogStrafeLeft: 'Jog_Strafe_Left.fbx',
+  jogStrafeRight: 'Jog_Strafe_Right.fbx',
+};
 
 // Shared module-level cache so all players/bots share one download & parse
-let assetsPromise = null;
+let coreAssetsPromise = null;
+const extraClipsCache = {};
+let extraLoadStarted = false;
 
 function stripRootMotionXZ(clip, newName) {
   const cloned = clip.clone();
   cloned.name = newName;
   cloned.tracks = cloned.tracks.map((track) => {
-    // Keep vertical hip bob (Y), lock horizontal X/Z so Rapier physics controls world position
     if (/Hips\.position$/i.test(track.name)) {
       const vals = Float32Array.from(track.values);
       if (vals.length >= 3) {
@@ -36,42 +53,57 @@ function stripRootMotionXZ(clip, newName) {
   return cloned;
 }
 
-function loadMixamoAssets() {
-  if (assetsPromise) return assetsPromise;
+function loadCoreAssets() {
+  if (coreAssetsPromise) return coreAssetsPromise;
 
   const loader = new FBXLoader();
-  assetsPromise = Promise.all([
-    loader.loadAsync(IDLE_URL),
-    loader.loadAsync(RUNNING_URL),
-    loader.loadAsync(THROW_URL),
-  ]).then(([idleFbx, runningFbx, throwFbx]) => {
-    // Normalize scale so character stands exactly ~1.82m tall with feet on y = 0
-    const box = new THREE.Box3().setFromObject(runningFbx);
+  coreAssetsPromise = Promise.all(
+    Object.entries(CORE_CLIPS).map(async ([key, file]) => {
+      const fbx = await loader.loadAsync(BASE + file);
+      return [key, fbx];
+    })
+  ).then((entries) => {
+    const map = Object.fromEntries(entries);
+    const template = map.idle || map.run;
+
+    const box = new THREE.Box3().setFromObject(template);
     const size = new THREE.Vector3();
     box.getSize(size);
     const targetHeight = 1.82;
     const scale = size.y > 0.01 ? targetHeight / size.y : 0.01;
-    const minY = box.min.y * scale;
+    const offsetY = -box.min.y * scale;
 
-    const rawIdleClip = idleFbx.animations?.[0];
-    const rawRunClip = runningFbx.animations?.[0];
-    const rawThrowClip = throwFbx.animations?.[0];
+    const clips = {};
+    for (const [key, fbx] of entries) {
+      const raw = fbx.animations?.[0];
+      if (raw) clips[key] = stripRootMotionXZ(raw, key);
+    }
 
-    const idleClip = rawIdleClip ? stripRootMotionXZ(rawIdleClip, 'idle') : null;
-    const runClip = rawRunClip ? stripRootMotionXZ(rawRunClip, 'run') : null;
-    const throwClip = rawThrowClip ? stripRootMotionXZ(rawThrowClip, 'throw') : null;
-
-    return {
-      template: runningFbx,
-      scale,
-      offsetY: -minY,
-      idleClip,
-      runClip,
-      throwClip,
-    };
+    return { template, scale, offsetY, clips };
   });
 
-  return assetsPromise;
+  return coreAssetsPromise;
+}
+
+function preloadExtraClips(onClipReady) {
+  if (extraLoadStarted) {
+    Object.entries(extraClipsCache).forEach(([k, c]) => onClipReady(k, c));
+    return;
+  }
+  extraLoadStarted = true;
+  const loader = new FBXLoader();
+  Object.entries(EXTRA_CLIPS).forEach(([key, file]) => {
+    loader
+      .loadAsync(BASE + file)
+      .then((fbx) => {
+        const raw = fbx.animations?.[0];
+        if (!raw) return;
+        const clip = stripRootMotionXZ(raw, key);
+        extraClipsCache[key] = clip;
+        onClipReady(key, clip);
+      })
+      .catch(() => {});
+  });
 }
 
 function findRightHandBone(root) {
@@ -114,16 +146,14 @@ export default function MixamoCharacter({
   const [loadFailed, setLoadFailed] = useState(false);
 
   const mixerRef = useRef(null);
-  const idleActionRef = useRef(null);
-  const runActionRef = useRef(null);
-  const throwActionRef = useRef(null);
-  const activeLocomotionRef = useRef(null); // 'idle' | 'run'
+  const actionsRef = useRef({});
+  const currentStateRef = useRef(null);
+  const isThrowingRef = useRef(false);
+  const wasGroundedRef = useRef(true);
   const rightHandRef = useRef(null);
   const snowballRef = useRef(null);
-
   const lastThrowTimeRef = useRef(0);
   const lastReleaseTimeRef = useRef(0);
-  const isThrowingRef = useRef(false);
   const tmpWorldPos = useRef(new THREE.Vector3());
 
   const toonGradient = useMemo(() => getToonGradient(), []);
@@ -132,12 +162,12 @@ export default function MixamoCharacter({
 
   useEffect(() => {
     let active = true;
-    loadMixamoAssets()
+    loadCoreAssets()
       .then((res) => {
         if (active) setAssets(res);
       })
       .catch((err) => {
-        console.warn('[MixamoCharacter] Failed to load FBX animations, falling back:', err);
+        console.warn('[MixamoCharacter] Core FBX load failed:', err);
         if (active) setLoadFailed(true);
       });
     return () => {
@@ -145,7 +175,7 @@ export default function MixamoCharacter({
     };
   }, []);
 
-  // Clone skeleton & apply vibrant anime cel-shaded team material per character
+  // Clone skeleton per player & apply crisp anime cel-shaded team materials (no shadow double-skinning!)
   const model = useMemo(() => {
     if (!assets) return null;
     const cloned = cloneSkeleton(assets.template);
@@ -156,7 +186,7 @@ export default function MixamoCharacter({
       color: teamColor,
       gradientMap: toonGradient,
     });
-    const secondaryMat = new THREE.MeshToonMaterial({
+    const darkMat = new THREE.MeshToonMaterial({
       color: '#1e293b',
       gradientMap: toonGradient,
     });
@@ -165,10 +195,10 @@ export default function MixamoCharacter({
       if (obj.isMesh) {
         obj.castShadow = false;
         obj.receiveShadow = false;
+        obj.frustumCulled = false;
         const lower = (obj.name || '').toLowerCase();
-        // Give joints/secondary parts dark contrast if present, main body team color
         if (lower.includes('joint') || lower.includes('pants') || lower.includes('shoe')) {
-          obj.material = secondaryMat;
+          obj.material = darkMat;
         } else {
           obj.material = primaryMat;
         }
@@ -178,60 +208,65 @@ export default function MixamoCharacter({
     return cloned;
   }, [assets, teamColor, toonGradient]);
 
-  // Setup AnimationMixer + actions + right-hand snowball attachment
+  // Setup AnimationMixer + core clips + lazy-load remaining 8 directional clips + RightHand snowball
   useEffect(() => {
     if (!model || !assets) return;
 
     const mixer = new THREE.AnimationMixer(model);
     mixerRef.current = mixer;
+    const actions = {};
 
-    if (assets.idleClip) {
-      const idleAction = mixer.clipAction(assets.idleClip);
-      idleAction.setLoop(THREE.LoopRepeat, Infinity);
-      idleAction.play();
-      idleActionRef.current = idleAction;
-      activeLocomotionRef.current = 'idle';
-    }
-
-    if (assets.runClip) {
-      const runAction = mixer.clipAction(assets.runClip);
-      runAction.setLoop(THREE.LoopRepeat, Infinity);
-      if (!idleActionRef.current) {
-        runAction.play();
-        activeLocomotionRef.current = 'run';
+    const registerClip = (key, clip) => {
+      if (!clip || actions[key]) return;
+      const action = mixer.clipAction(clip);
+      if (key === 'throw' || key === 'jump') {
+        action.setLoop(THREE.LoopOnce, 1);
+        action.clampWhenFinished = true;
+      } else {
+        action.setLoop(THREE.LoopRepeat, Infinity);
       }
-      runActionRef.current = runAction;
+      actions[key] = action;
+    };
+
+    Object.entries(assets.clips).forEach(([k, c]) => registerClip(k, c));
+    Object.entries(extraClipsCache).forEach(([k, c]) => registerClip(k, c));
+    actionsRef.current = actions;
+
+    // Start in Standing Idle
+    if (actions.idle) {
+      actions.idle.play();
+      currentStateRef.current = 'idle';
+    } else if (actions.run) {
+      actions.run.play();
+      currentStateRef.current = 'run';
     }
 
-    if (assets.throwClip) {
-      const throwAction = mixer.clipAction(assets.throwClip);
-      throwAction.setLoop(THREE.LoopOnce, 1);
-      throwAction.clampWhenFinished = true;
-      throwActionRef.current = throwAction;
-    }
+    // Lazily stream remaining 8 directional clips in background
+    preloadExtraClips((key, clip) => {
+      if (mixerRef.current === mixer) {
+        registerClip(key, clip);
+      }
+    });
 
     const onFinished = (e) => {
-      if (e.action === throwActionRef.current) {
+      if (e.action === actions.throw) {
         isThrowingRef.current = false;
-        throwActionRef.current?.fadeOut(0.15);
-        const resume =
-          activeLocomotionRef.current === 'run' && runActionRef.current
-            ? runActionRef.current
-            : idleActionRef.current || runActionRef.current;
-        if (resume) {
-          resume.reset().fadeIn(0.15).play();
-        }
+        actions.throw?.fadeOut(0.14);
+        const resumeKey = currentStateRef.current && currentStateRef.current !== 'throw'
+          ? currentStateRef.current
+          : 'idle';
+        const resume = actions[resumeKey] || actions.idle;
+        resume?.reset().fadeIn(0.14).play();
       }
     };
     mixer.addEventListener('finished', onFinished);
 
-    // Attach snowball socket to real Mixamo RightHand bone
+    // Attach snowball directly to the real Mixamo RightHand bone
     const handBone = findRightHandBone(model);
     rightHandRef.current = handBone;
     const sb = snowballRef.current;
     if (handBone && sb) {
       handBone.add(sb);
-      // Scale inversely so the snowball stays ~0.12m radius in world space
       const inv = 1 / Math.max(0.001, assets.scale);
       sb.scale.setScalar(inv);
       sb.position.set(0, 8, 6);
@@ -243,72 +278,101 @@ export default function MixamoCharacter({
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
       mixerRef.current = null;
-      idleActionRef.current = null;
-      runActionRef.current = null;
-      throwActionRef.current = null;
-      activeLocomotionRef.current = null;
+      actionsRef.current = {};
     };
   }, [model, assets]);
 
-  // Trigger Goalie_Throw.fbx immediately when throwAnimTime updates
+  // Trigger Goalie_Throw.fbx immediately on throw click
   useEffect(() => {
-    if (!throwAnimTime || throwAnimTime === lastThrowTimeRef.current) return;
+    if (!alive || !throwAnimTime || throwAnimTime === lastThrowTimeRef.current) return;
     lastThrowTimeRef.current = throwAnimTime;
 
-    const throwAction = throwActionRef.current;
-    const idleAction = idleActionRef.current;
-    const runAction = runActionRef.current;
+    const actions = actionsRef.current;
+    const throwAction = actions.throw;
     if (!throwAction) return;
 
     isThrowingRef.current = true;
+    Object.entries(actions).forEach(([k, act]) => {
+      if (k !== 'throw') act.fadeOut(0.08);
+    });
     throwAction.reset();
     throwAction.setEffectiveWeight(1);
-    throwAction.timeScale = 1.85; // crisp, snappy normal throw speed
+    throwAction.timeScale = 1.85; // crisp, snappy PUBG-style throw
     throwAction.fadeIn(0.08).play();
-    idleAction?.fadeOut(0.08);
-    runAction?.fadeOut(0.08);
-  }, [throwAnimTime]);
+  }, [throwAnimTime, alive]);
 
   useFrame((_, rawDelta) => {
-    if (!alive || !mixerRef.current) return;
-    const delta = Math.min(rawDelta, 0.05);
     const mixer = mixerRef.current;
-    const idleAction = idleActionRef.current;
-    const runAction = runActionRef.current;
-    const throwAction = throwActionRef.current;
+    if (!alive || !mixer) return;
+    const delta = Math.min(rawDelta, 0.05);
+    const actions = actionsRef.current;
 
-    // Smooth crossfade between Standing_Idle.fbx and Running.fbx
-    const wantRun = isMoving && isGrounded;
-    const nextLoco = wantRun ? 'run' : 'idle';
-    if (!isThrowingRef.current && nextLoco !== activeLocomotionRef.current) {
-      activeLocomotionRef.current = nextLoco;
-      if (nextLoco === 'run' && runAction) {
-        runAction.reset().fadeIn(0.16).play();
-        idleAction?.fadeOut(0.16);
-      } else if (nextLoco === 'idle' && idleAction) {
-        idleAction.reset().fadeIn(0.18).play();
-        runAction?.fadeOut(0.18);
-      }
-    }
+    // Pick best matching clip across all 12 Mixamo animations!
+    if (!isThrowingRef.current) {
+      let desired = 'idle';
+      const isStrafing = Math.abs(moveRight) > 0.35 && Math.abs(moveForward) < 0.35;
 
-    // Scale Running.fbx playback speed cleanly for PUBG-like feel
-    if (runAction && !isThrowingRef.current && activeLocomotionRef.current === 'run') {
-      if (isSkating) {
-        runAction.timeScale = 0.82;
+      if (!isGrounded && actions.jump) {
+        desired = 'jump';
+      } else if (isAiming && isMoving) {
+        desired = actions.crouchWalk ? 'crouchWalk' : 'walk';
       } else if (isAiming) {
-        runAction.timeScale = moveForward < -0.15 ? -0.62 : 0.62;
-      } else if (isSprinting) {
-        runAction.timeScale = 1.28;
-      } else if (moveForward < -0.15) {
-        runAction.timeScale = -0.82;
-      } else {
-        runAction.timeScale = 1.0;
+        desired = actions.crouchWalk ? 'crouchWalk' : 'idle';
+      } else if (isMoving) {
+        if (isStrafing) {
+          if (moveRight > 0) {
+            desired =
+              (isSprinting && actions.jogStrafeRight) || actions.strafeRight
+                ? isSprinting && actions.jogStrafeRight
+                  ? 'jogStrafeRight'
+                  : 'strafeRight'
+                : 'walk';
+          } else {
+            desired =
+              (isSprinting && actions.jogStrafeLeft) || actions.strafeLeft
+                ? isSprinting && actions.jogStrafeLeft
+                  ? 'jogStrafeLeft'
+                  : 'strafeLeft'
+                : 'walk';
+          }
+        } else if (moveForward < -0.15) {
+          desired = actions.walkBack ? 'walkBack' : 'walk';
+        } else if (isSprinting || isSkating) {
+          desired = actions.sprint ? 'sprint' : 'run';
+        } else {
+          desired = actions.run ? 'run' : 'walk';
+        }
+      }
+
+      const justTookOff = wasGroundedRef.current && !isGrounded;
+      wasGroundedRef.current = isGrounded;
+
+      if (actions[desired] && (desired !== currentStateRef.current || justTookOff)) {
+        const prev = currentStateRef.current ? actions[currentStateRef.current] : null;
+        if (prev && prev !== actions[desired]) prev.fadeOut(0.14);
+        actions[desired].reset().fadeIn(0.14).play();
+        currentStateRef.current = desired;
+      }
+
+      // Fine-tune speed
+      const active = actions[currentStateRef.current];
+      if (active) {
+        if (isAiming && !isMoving && currentStateRef.current === 'crouchWalk') {
+          active.timeScale = 0.04; // holds tactical crouch stance when still
+        } else if (currentStateRef.current === 'sprint') {
+          active.timeScale = isSkating ? 1.25 : 1.05;
+        } else if (currentStateRef.current === 'jump') {
+          active.timeScale = 1.2;
+        } else {
+          active.timeScale = 1.0;
+        }
       }
     }
 
     mixer.update(delta);
 
-    // Exact animation release event from Mixamo RightHand bone during Goalie_Throw
+    // Exact animation release event from Mixamo RightHand bone
+    const throwAction = actions.throw;
     if (isThrowingRef.current && throwAction && throwAction.getClip()) {
       const duration = Math.max(0.01, throwAction.getClip().duration);
       const progress = throwAction.time / duration;
@@ -338,7 +402,6 @@ export default function MixamoCharacter({
 
   if (!alive) return null;
 
-  // Automatic fallback while FBX loads or if unavailable
   if (loadFailed || !model) {
     return (
       <AnimeCharacter
@@ -365,7 +428,7 @@ export default function MixamoCharacter({
 
   return (
     <group>
-      {/* Overhead Name & Health Bar for remote players */}
+      {/* Overhead Name & Health Bar */}
       {showOverhead && name && (
         <Html position={[0, 2.25, 0]} center distanceFactor={14} occlude={false}>
           <div
@@ -404,6 +467,18 @@ export default function MixamoCharacter({
         </Html>
       )}
 
+      {/* Team ring under feet */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.035, 0]}>
+        <ringGeometry args={[0.42, 0.54, 24]} />
+        <meshBasicMaterial color={accentColor} transparent opacity={0.75} depthWrite={false} />
+      </mesh>
+
+      {/* Contact shadow disc */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
+        <circleGeometry args={[0.48, 16]} />
+        <meshBasicMaterial color="#0f172a" transparent opacity={0.28} depthWrite={false} />
+      </mesh>
+
       {/* Spawn protection aura */}
       {spawnProtected && (
         <mesh position={[0, 0.95, 0]}>
@@ -412,16 +487,10 @@ export default function MixamoCharacter({
         </mesh>
       )}
 
-      {/* Fast contact shadow disc (zero GPU shadow-map cost!) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
-        <circleGeometry args={[0.52, 16]} />
-        <meshBasicMaterial color="#0f172a" transparent opacity={0.28} depthWrite={false} />
-      </mesh>
-
-      {/* Real Mixamo Skinned Human Model */}
+      {/* Full 12-Animation Mixamo Human Model */}
       <primitive object={model} />
 
-      {/* Snowball attached directly to Mixamo RightHand bone via useEffect */}
+      {/* Snowball attached directly to real Mixamo RightHand bone */}
       <mesh ref={snowballRef}>
         <sphereGeometry args={[0.115, 8, 8]} />
         <meshToonMaterial color="#ffffff" gradientMap={toonGradient} />
