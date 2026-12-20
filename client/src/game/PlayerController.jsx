@@ -288,7 +288,9 @@ export default function PlayerController({
 
     const onMouseMove = (e) => {
       if (document.pointerLockElement !== gl.domElement || isPaused) return;
-      const sens = isAiming.current ? 0.0009 : 0.0022;
+      const lookMult = touchInputRef?.current?.lookSensitivity ?? 1.25;
+      const scopeMult = touchInputRef?.current?.scopeSensitivity ?? 0.9;
+      const sens = isAiming.current ? 0.0011 * scopeMult : 0.0024 * lookMult;
       yaw.current -= e.movementX * sens;
       pitch.current = THREE.MathUtils.clamp(
         pitch.current + e.movementY * sens,
@@ -405,12 +407,18 @@ export default function PlayerController({
     const pos = rbRef.current.translation();
     const vel = rbRef.current.linvel();
 
-    // Apply touch look deltas if present
+    // Apply touch look deltas (much more responsive base + user sensitivity slider!)
     if (touchInputRef?.current) {
       const ti = touchInputRef.current;
       if (ti.lookDeltaX || ti.lookDeltaY) {
-        yaw.current -= ti.lookDeltaX * 0.004;
-        pitch.current = THREE.MathUtils.clamp(pitch.current + ti.lookDeltaY * 0.004, -0.45, 0.95);
+        const mult = isAiming.current ? (ti.scopeSensitivity ?? 0.9) : (ti.lookSensitivity ?? 1.25);
+        const base = isAiming.current ? 0.0065 : 0.011;
+        yaw.current -= ti.lookDeltaX * base * mult;
+        pitch.current = THREE.MathUtils.clamp(
+          pitch.current + ti.lookDeltaY * base * mult,
+          -0.45,
+          0.95
+        );
         ti.lookDeltaX = 0;
         ti.lookDeltaY = 0;
       }

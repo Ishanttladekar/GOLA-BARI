@@ -37,6 +37,26 @@ export default function App() {
   const [impacts, setImpacts] = useState([]);
   const [nearPowerup, setNearPowerup] = useState(false);
 
+  // Persistent look & scope sensitivity settings (saved in localStorage)
+  const [sensitivity, setSensitivity] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('gb_sensitivity') || '{}');
+      return {
+        look: Number.isFinite(saved.look) ? saved.look : 1.25,
+        scope: Number.isFinite(saved.scope) ? saved.scope : 0.9,
+      };
+    } catch {
+      return { look: 1.25, scope: 0.9 };
+    }
+  });
+
+  const handleUpdateSensitivity = useCallback((next) => {
+    setSensitivity(next);
+    try {
+      localStorage.setItem('gb_sensitivity', JSON.stringify(next));
+    } catch {}
+  }, []);
+
   const projectilesRef = useRef([]);
   const lastNetSendRef = useRef(0);
   const lastMatchUiUpdateRef = useRef(0);
@@ -50,7 +70,11 @@ export default function App() {
     jump: false,
     sprint: false,
     triggerThrow: null,
+    lookSensitivity: 1.25,
+    scopeSensitivity: 0.9,
   });
+  touchInputRef.current.lookSensitivity = sensitivity.look;
+  touchInputRef.current.scopeSensitivity = sensitivity.scope;
 
   const isTouchDevice =
     typeof window !== 'undefined' &&
@@ -431,6 +455,8 @@ export default function App() {
         onToggleMute={toggleMute}
         onPause={() => setIsPaused(true)}
         onPickup={handleInteractPickup}
+        sensitivity={sensitivity}
+        onChangeSensitivity={handleUpdateSensitivity}
         touchInputRef={touchInputRef}
         isTouchDevice={isTouchDevice}
       />

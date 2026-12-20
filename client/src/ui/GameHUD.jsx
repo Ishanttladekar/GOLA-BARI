@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Volume2, VolumeX, Crosshair, Zap, Skull, Shield, Pause } from 'lucide-react';
+import { Volume2, VolumeX, Crosshair, Zap, Skull, Shield, Pause, Settings, X } from 'lucide-react';
 import { MATCH_CONFIG } from '@shared/constants.js';
 
 function formatTime(sec) {
@@ -22,10 +22,13 @@ export default function GameHUD({
   onToggleMute,
   onPause,
   onPickup,
+  sensitivity = { look: 1.25, scope: 0.9 },
+  onChangeSensitivity,
   touchInputRef,
   isTouchDevice,
 }) {
   const [joyPos, setJoyPos] = useState({ x: 0, y: 0 });
+  const [showSettings, setShowSettings] = useState(false);
   const joyOrigin = useRef(null);
   const lookOrigin = useRef(null);
 
@@ -72,6 +75,9 @@ export default function GameHUD({
     touchInputRef.current.lookDeltaX += t.clientX - lookOrigin.current.x;
     touchInputRef.current.lookDeltaY += t.clientY - lookOrigin.current.y;
     lookOrigin.current = { x: t.clientX, y: t.clientY };
+  };
+  const handleLookEnd = () => {
+    lookOrigin.current = null;
   };
 
   return (
@@ -158,6 +164,20 @@ export default function GameHUD({
           }}
         >
           {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+        </button>
+        <button
+          onClick={() => setShowSettings((s) => !s)}
+          title="Sensitivity Settings"
+          style={{
+            background: 'linear-gradient(135deg, #ffffff, #fff1f2)',
+            color: '#b20710',
+            padding: 9,
+            borderRadius: 10,
+            border: '2px solid #e50914',
+            boxShadow: '0 4px 12px rgba(229,9,20,0.28)',
+          }}
+        >
+          <Settings size={18} />
         </button>
         <button
           onClick={onPause}
@@ -493,6 +513,7 @@ export default function GameHUD({
             onTouchStart={handleJoyStart}
             onTouchMove={handleJoyMove}
             onTouchEnd={handleJoyEnd}
+            onTouchCancel={handleJoyEnd}
             style={{
               position: 'absolute',
               bottom: 90,
@@ -500,9 +521,10 @@ export default function GameHUD({
               width: 104,
               height: 104,
               borderRadius: '50%',
-              background: 'rgba(255,255,255,0.12)',
-              border: '2px solid rgba(255,255,255,0.28)',
+              background: 'rgba(255,255,255,0.16)',
+              border: '2px solid rgba(255,255,255,0.45)',
               pointerEvents: 'auto',
+              touchAction: 'none',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -513,23 +535,26 @@ export default function GameHUD({
                 width: 42,
                 height: 42,
                 borderRadius: '50%',
-                background: 'rgba(56, 189, 248, 0.75)',
+                background: 'rgba(229, 9, 20, 0.82)',
                 transform: `translate(${joyPos.x}px, ${joyPos.y}px)`,
               }}
             />
           </div>
 
-          {/* Right Look Area */}
+          {/* Right Look / Aim Swipe Area */}
           <div
             onTouchStart={handleLookStart}
             onTouchMove={handleLookMove}
+            onTouchEnd={handleLookEnd}
+            onTouchCancel={handleLookEnd}
             style={{
               position: 'absolute',
-              top: 70,
+              top: 66,
               right: 0,
-              width: '45%',
-              height: '55%',
+              width: '55%',
+              height: '66%',
               pointerEvents: 'auto',
+              touchAction: 'none',
             }}
           />
 
@@ -576,6 +601,130 @@ export default function GameHUD({
             </button>
           </div>
         </>
+      )}
+      {/* Sensitivity Settings Modal (Netflix Red-White Christmas theme, no blur!) */}
+      {showSettings && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'rgba(28, 5, 7, 0.72)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            pointerEvents: 'auto',
+            zIndex: 40,
+          }}
+          onClick={() => setShowSettings(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(92vw, 390px)',
+              background: 'linear-gradient(165deg, #ffffff 0%, #fff1f2 100%)',
+              color: '#1c0507',
+              borderRadius: 20,
+              border: '2px solid #e50914',
+              padding: '22px 24px',
+              boxShadow: '0 24px 60px rgba(0,0,0,0.6)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <div style={{ fontSize: 19, fontWeight: 900, color: '#991b1b', letterSpacing: 0.6 }}>
+                ⚙ SENSITIVITY SETTINGS
+              </div>
+              <button
+                onClick={() => setShowSettings(false)}
+                style={{ background: '#fee2e2', color: '#b20710', borderRadius: 8, padding: 6 }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Look Sensitivity Slider */}
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 800, marginBottom: 6 }}>
+                <span>LOOK / CAMERA</span>
+                <span style={{ color: '#e50914' }}>{sensitivity.look.toFixed(2)}×</span>
+              </div>
+              <input
+                type="range"
+                min="0.5"
+                max="3.0"
+                step="0.05"
+                value={sensitivity.look}
+                onChange={(e) =>
+                  onChangeSensitivity?.({ ...sensitivity, look: parseFloat(e.target.value) })
+                }
+                style={{ width: '100%', accentColor: '#e50914', cursor: 'pointer' }}
+              />
+            </div>
+
+            {/* Scope Sensitivity Slider */}
+            <div style={{ marginBottom: 18 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 800, marginBottom: 6 }}>
+                <span>SCOPE / AIM</span>
+                <span style={{ color: '#e50914' }}>{sensitivity.scope.toFixed(2)}×</span>
+              </div>
+              <input
+                type="range"
+                min="0.3"
+                max="2.0"
+                step="0.05"
+                value={sensitivity.scope}
+                onChange={(e) =>
+                  onChangeSensitivity?.({ ...sensitivity, scope: parseFloat(e.target.value) })
+                }
+                style={{ width: '100%', accentColor: '#e50914', cursor: 'pointer' }}
+              />
+            </div>
+
+            {/* Quick 1-tap Presets */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 18 }}>
+              {[
+                { label: 'Low', look: 0.8, scope: 0.6 },
+                { label: 'Med', look: 1.25, scope: 0.9 },
+                { label: 'High', look: 1.9, scope: 1.3 },
+                { label: 'Ultra', look: 2.6, scope: 1.75 },
+              ].map((p) => {
+                const active = Math.abs(sensitivity.look - p.look) < 0.08;
+                return (
+                  <button
+                    key={p.label}
+                    onClick={() => onChangeSensitivity?.({ look: p.look, scope: p.scope })}
+                    style={{
+                      padding: '8px 4px',
+                      borderRadius: 10,
+                      fontWeight: 800,
+                      fontSize: 12,
+                      background: active ? 'linear-gradient(135deg, #e50914, #b20710)' : '#ffffff',
+                      color: active ? '#ffffff' : '#991b1b',
+                      border: '2px solid #fca5a5',
+                    }}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              onClick={() => setShowSettings(false)}
+              style={{
+                width: '100%',
+                padding: '12px 16px',
+                borderRadius: 12,
+                background: 'linear-gradient(135deg, #e50914, #b20710)',
+                color: '#ffffff',
+                fontWeight: 900,
+                fontSize: 14,
+                letterSpacing: 1,
+              }}
+            >
+              SAVE &amp; CLOSE
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
