@@ -14,9 +14,12 @@ import {
 } from './validation.js';
 
 const PORT = Number(process.env.PORT) || 3001;
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+const RAW_ORIGINS = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 const IS_DEV = process.env.DEV_TEST_MODE === 'true';
-const CORS_ORIGIN = IS_DEV ? true : CLIENT_ORIGIN;
+const CORS_ORIGIN = IS_DEV ? true : RAW_ORIGINS;
 
 const app = express();
 app.use(cors({ origin: CORS_ORIGIN, credentials: true }));

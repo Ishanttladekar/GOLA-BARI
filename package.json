@@ -8,5 +8,9 @@
     "start": "node scripts/dev.js",
     "install:all": "npm --prefix server install && npm --prefix client install",
     "build": "npm --prefix client run build"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/lib-dynamodb": "^3.1194.0"
   }
 }
