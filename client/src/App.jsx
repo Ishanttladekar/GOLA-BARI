@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { socket, getSessionId, SERVER_URL } from './network/socketClient.js';
 import GameScene from './game/GameScene.jsx';
 import GameHUD from './ui/GameHUD.jsx';
+import SettingsModal, { loadSavedSettings, saveSettings } from './ui/SettingsModal.jsx';
 import {
   MainMenuScreen,
   ModeSelectScreen,
@@ -37,24 +38,13 @@ export default function App() {
   const [impacts, setImpacts] = useState([]);
   const [nearPowerup, setNearPowerup] = useState(false);
 
-  // Persistent look & scope sensitivity settings (saved in localStorage)
-  const [sensitivity, setSensitivity] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('gb_sensitivity') || '{}');
-      return {
-        look: Number.isFinite(saved.look) ? saved.look : 1.25,
-        scope: Number.isFinite(saved.scope) ? saved.scope : 0.9,
-      };
-    } catch {
-      return { look: 1.25, scope: 0.9 };
-    }
-  });
+  // Persistent game settings: sensitivity (up to 6x), gyroscope, & mobile control layout
+  const [settings, setSettings] = useState(() => loadSavedSettings());
+  const [showSettings, setShowSettings] = useState(false);
 
-  const handleUpdateSensitivity = useCallback((next) => {
-    setSensitivity(next);
-    try {
-      localStorage.setItem('gb_sensitivity', JSON.stringify(next));
-    } catch {}
+  const handleUpdateSettings = useCallback((next) => {
+    setSettings(next);
+    saveSettings(next);
   }, []);
 
   const projectilesRef = useRef([]);
@@ -70,11 +60,16 @@ export default function App() {
     jump: false,
     sprint: false,
     triggerThrow: null,
-    lookSensitivity: 1.25,
-    scopeSensitivity: 0.9,
+    setAim: null,
+    lookSensitivity: settings.look,
+    scopeSensitivity: settings.scope,
+    gyroEnabled: settings.gyroEnabled,
+    gyroSensitivity: settings.gyroSensitivity,
   });
-  touchInputRef.current.lookSensitivity = sensitivity.look;
-  touchInputRef.current.scopeSensitivity = sensitivity.scope;
+  touchInputRef.current.lookSensitivity = settings.look;
+  touchInputRef.current.scopeSensitivity = settings.scope;
+  touchInputRef.current.gyroEnabled = settings.gyroEnabled;
+  touchInputRef.current.gyroSensitivity = settings.gyroSensitivity;
 
   const isTouchDevice =
     typeof window !== 'undefined' &&
@@ -455,16 +450,25 @@ export default function App() {
         onToggleMute={toggleMute}
         onPause={() => setIsPaused(true)}
         onPickup={handleInteractPickup}
-        sensitivity={sensitivity}
-        onChangeSensitivity={handleUpdateSensitivity}
+        onOpenSettings={() => setShowSettings(true)}
+        controlLayout={settings.controlLayout}
         touchInputRef={touchInputRef}
         isTouchDevice={isTouchDevice}
       />
 
-      {isPaused && (
+      {isPaused && !showSettings && (
         <PauseModal
           onResume={() => setIsPaused(false)}
+          onOpenSettings={() => setShowSettings(true)}
           onLeave={handleLeaveRoom}
+        />
+      )}
+
+      {showSettings && (
+        <SettingsModal
+          settings={settings}
+          onChange={handleUpdateSettings}
+          onClose={() => setShowSettings(false)}
         />
       )}
     </div>

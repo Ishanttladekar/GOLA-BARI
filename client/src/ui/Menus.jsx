@@ -514,7 +514,7 @@ export function LoadingScreen() {
   );
 }
 
-export function PauseModal({ onResume, onLeave }) {
+export function PauseModal({ onResume, onOpenSettings, onLeave }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(28, 5, 7, 0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 30 }}>
       <div style={{ ...cardStyle, width: 'min(90vw, 390px)', textAlign: 'center' }}>
@@ -524,6 +524,7 @@ export function PauseModal({ onResume, onLeave }) {
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <button onClick={onResume} style={btnPrimary}>Resume Match</button>
+          <button onClick={onOpenSettings} style={btnSecondary}>⚙ Settings (Sensitivity / Gyro / Controls)</button>
           <button onClick={onLeave} style={btnSecondary}>Return to Lobby</button>
         </div>
       </div>

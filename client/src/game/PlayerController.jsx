@@ -395,24 +395,94 @@ export default function PlayerController({
     );
   };
 
-  // Expose throw trigger for mobile touch button
+  // Expose throw & aim triggers for mobile touch buttons
   useEffect(() => {
     if (touchInputRef) {
       touchInputRef.current.triggerThrow = triggerThrow;
+      touchInputRef.current.setAim = (active) => {
+        if (!alive && active) return;
+        isAiming.current = !!active;
+        setAnimState((prev) =>
+          prev.isAiming === !!active ? prev : { ...prev, isAiming: !!active }
+        );
+        onAimChange?.(!!active);
+      };
     }
   });
+
+  // Gyroscope mobile aiming listener (landscape & portrait aware)
+  useEffect(() => {
+    let lastAlpha = null;
+    let lastBeta = null;
+    let lastGamma = null;
+
+    const handleOrientation = (e) => {
+      const ti = touchInputRef?.current;
+      if (!ti?.gyroEnabled || isPaused || !alive) {
+        lastAlpha = e.alpha;
+        lastBeta = e.beta;
+        lastGamma = e.gamma;
+        return;
+      }
+      if (e.alpha == null || e.beta == null || e.gamma == null) return;
+      if (lastAlpha == null) {
+        lastAlpha = e.alpha;
+        lastBeta = e.beta;
+        lastGamma = e.gamma;
+        return;
+      }
+
+      let dAlpha = e.alpha - lastAlpha;
+      if (dAlpha > 180) dAlpha -= 360;
+      if (dAlpha < -180) dAlpha += 360;
+      const dBeta = e.beta - lastBeta;
+      const dGamma = e.gamma - lastGamma;
+
+      lastAlpha = e.alpha;
+      lastBeta = e.beta;
+      lastGamma = e.gamma;
+
+      // Ignore tiny sensor jitter & extreme spikes
+      const orientAngle =
+        (typeof window !== 'undefined' && window.screen?.orientation?.angle) ||
+        (typeof window !== 'undefined' && window.orientation) ||
+        0;
+
+      const rawYaw = dAlpha;
+      const rawPitch = orientAngle === 90 ? -dGamma : orientAngle === -90 || orientAngle === 270 ? dGamma : dBeta;
+
+      const gyroMult = (ti.gyroSensitivity ?? 1.5) * (isAiming.current ? 0.68 : 1.0);
+      const baseGyro = 0.016;
+
+      if (Math.abs(rawYaw) > 0.05 && Math.abs(rawYaw) < 25) {
+        yaw.current += rawYaw * baseGyro * gyroMult;
+      }
+      if (Math.abs(rawPitch) > 0.05 && Math.abs(rawPitch) < 25) {
+        pitch.current = THREE.MathUtils.clamp(
+          pitch.current - rawPitch * baseGyro * gyroMult,
+          -0.45,
+          0.95
+        );
+      }
+    };
+
+    window.addEventListener('deviceorientation', handleOrientation, true);
+    return () => {
+      window.removeEventListener('deviceorientation', handleOrientation, true);
+    };
+  }, [isPaused, alive, touchInputRef]);
 
   useFrame((_, delta) => {
     if (!rbRef.current) return;
     const pos = rbRef.current.translation();
     const vel = rbRef.current.linvel();
 
-    // Apply touch look deltas (much more responsive base + user sensitivity slider!)
+    // Apply touch look deltas (much more responsive base + user sensitivity slider up to 6x!)
     if (touchInputRef?.current) {
       const ti = touchInputRef.current;
       if (ti.lookDeltaX || ti.lookDeltaY) {
-        const mult = isAiming.current ? (ti.scopeSensitivity ?? 0.9) : (ti.lookSensitivity ?? 1.25);
-        const base = isAiming.current ? 0.0065 : 0.011;
+        const mult = isAiming.current ? (ti.scopeSensitivity ?? 1.1) : (ti.lookSensitivity ?? 1.5);
+        const base = isAiming.current ? 0.0075 : 0.013;
         yaw.current -= ti.lookDeltaX * base * mult;
         pitch.current = THREE.MathUtils.clamp(
           pitch.current + ti.lookDeltaY * base * mult,
