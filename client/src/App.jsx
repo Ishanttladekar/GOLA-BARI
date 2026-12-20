@@ -41,10 +41,20 @@ export default function App() {
   // Persistent game settings: sensitivity (up to 6x), gyroscope, & mobile control layout
   const [settings, setSettings] = useState(() => loadSavedSettings());
   const [showSettings, setShowSettings] = useState(false);
+  const [isCustomizingHud, setIsCustomizingHud] = useState(false);
 
   const handleUpdateSettings = useCallback((next) => {
     setSettings(next);
     saveSettings(next);
+  }, []);
+
+  const handleSaveCustomHud = useCallback((nextHud) => {
+    setSettings((prev) => {
+      const updated = { ...prev, controlLayout: 'custom', customHud: nextHud };
+      saveSettings(updated);
+      return updated;
+    });
+    setIsCustomizingHud(false);
   }, []);
 
   const projectilesRef = useRef([]);
@@ -452,11 +462,15 @@ export default function App() {
         onPickup={handleInteractPickup}
         onOpenSettings={() => setShowSettings(true)}
         controlLayout={settings.controlLayout}
+        customHud={settings.customHud}
+        isCustomizing={isCustomizingHud}
+        onSaveCustomHud={handleSaveCustomHud}
+        onCancelCustomHud={() => setIsCustomizingHud(false)}
         touchInputRef={touchInputRef}
         isTouchDevice={isTouchDevice}
       />
 
-      {isPaused && !showSettings && (
+      {isPaused && !showSettings && !isCustomizingHud && (
         <PauseModal
           onResume={() => setIsPaused(false)}
           onOpenSettings={() => setShowSettings(true)}
@@ -464,10 +478,14 @@ export default function App() {
         />
       )}
 
-      {showSettings && (
+      {showSettings && !isCustomizingHud && (
         <SettingsModal
           settings={settings}
           onChange={handleUpdateSettings}
+          onStartCustomize={() => {
+            setShowSettings(false);
+            setIsCustomizingHud(true);
+          }}
           onClose={() => setShowSettings(false)}
         />
       )}

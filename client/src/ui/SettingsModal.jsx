@@ -1,17 +1,40 @@
 import React, { useState } from 'react';
-import { X, Smartphone, LayoutGrid, Sliders, RotateCcw } from 'lucide-react';
+import { X, Smartphone, LayoutGrid, Sliders, RotateCcw, Move } from 'lucide-react';
+
+export const DEFAULT_CUSTOM_HUD = {
+  joystick: { x: 14, y: 74, scale: 1.0 },
+  aim: { x: 74, y: 84, scale: 1.0 },
+  jump: { x: 83, y: 84, scale: 1.0 },
+  throwBtn: { x: 92, y: 80, scale: 1.0 },
+  clawThrow: { x: 10, y: 20, scale: 1.0, visible: false },
+};
 
 export const DEFAULT_SETTINGS = {
   look: 1.5,
   scope: 1.1,
   gyroEnabled: false,
   gyroSensitivity: 1.5,
-  controlLayout: 'classic', // 'classic' | 'lefty' | 'claw' | 'compact'
+  controlLayout: 'classic', // 'classic' | 'lefty' | 'claw' | 'compact' | 'custom'
+  customHud: DEFAULT_CUSTOM_HUD,
 };
+
+function sanitizeHudItem(item, fallback) {
+  if (!item || typeof item !== 'object') return { ...fallback };
+  return {
+    ...fallback,
+    x: Number.isFinite(item.x) ? Math.min(94, Math.max(6, item.x)) : fallback.x,
+    y: Number.isFinite(item.y) ? Math.min(92, Math.max(10, item.y)) : fallback.y,
+    scale: Number.isFinite(item.scale) ? Math.min(1.5, Math.max(0.6, item.scale)) : fallback.scale,
+    ...(typeof fallback.visible === 'boolean'
+      ? { visible: typeof item.visible === 'boolean' ? item.visible : fallback.visible }
+      : {}),
+  };
+}
 
 export function loadSavedSettings() {
   try {
     const raw = JSON.parse(localStorage.getItem('gb_settings_v2') || '{}');
+    const rawHud = raw.customHud || {};
     return {
       look: Number.isFinite(raw.look) ? Math.min(6, Math.max(0.5, raw.look)) : DEFAULT_SETTINGS.look,
       scope: Number.isFinite(raw.scope) ? Math.min(4, Math.max(0.3, raw.scope)) : DEFAULT_SETTINGS.scope,
@@ -19,12 +42,19 @@ export function loadSavedSettings() {
       gyroSensitivity: Number.isFinite(raw.gyroSensitivity)
         ? Math.min(5, Math.max(0.2, raw.gyroSensitivity))
         : DEFAULT_SETTINGS.gyroSensitivity,
-      controlLayout: ['classic', 'lefty', 'claw', 'compact'].includes(raw.controlLayout)
+      controlLayout: ['classic', 'lefty', 'claw', 'compact', 'custom'].includes(raw.controlLayout)
         ? raw.controlLayout
         : DEFAULT_SETTINGS.controlLayout,
+      customHud: {
+        joystick: sanitizeHudItem(rawHud.joystick, DEFAULT_CUSTOM_HUD.joystick),
+        aim: sanitizeHudItem(rawHud.aim, DEFAULT_CUSTOM_HUD.aim),
+        jump: sanitizeHudItem(rawHud.jump, DEFAULT_CUSTOM_HUD.jump),
+        throwBtn: sanitizeHudItem(rawHud.throwBtn, DEFAULT_CUSTOM_HUD.throwBtn),
+        clawThrow: sanitizeHudItem(rawHud.clawThrow, DEFAULT_CUSTOM_HUD.clawThrow),
+      },
     };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return { ...DEFAULT_SETTINGS, customHud: { ...DEFAULT_CUSTOM_HUD } };
   }
 }
 
@@ -34,7 +64,7 @@ export function saveSettings(next) {
   } catch {}
 }
 
-export default function SettingsModal({ settings, onChange, onClose }) {
+export default function SettingsModal({ settings, onChange, onStartCustomize, onClose }) {
   const [gyroStatus, setGyroStatus] = useState('');
 
   const handleToggleGyro = async () => {
@@ -278,6 +308,32 @@ export default function SettingsModal({ settings, onChange, onClose }) {
               );
             })}
           </div>
+          {onStartCustomize && (
+            <button
+              onClick={onStartCustomize}
+              style={{
+                width: '100%',
+                marginTop: 9,
+                padding: '10px 12px',
+                borderRadius: 11,
+                background:
+                  settings.controlLayout === 'custom'
+                    ? 'linear-gradient(135deg, #e50914, #b20710)'
+                    : '#fff1f2',
+                color: settings.controlLayout === 'custom' ? '#ffffff' : '#991b1b',
+                border: '2px dashed #e50914',
+                fontWeight: 900,
+                fontSize: 12,
+                letterSpacing: 0.6,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 7,
+              }}
+            >
+              <Move size={15} /> CUSTOMIZE LAYOUT (DRAG &amp; RESIZE)
+            </button>
+          )}
         </div>
 
         {/* Actions */}
