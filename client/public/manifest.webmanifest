@@ -1,0 +1,19 @@
+{
+  "name": "GOLA BAARI — 3D Christmas Snowball Arena",
+  "short_name": "GOLA BAARI",
+  "description": "3D Multiplayer Christmas Snowball Battle Game — Desktop & Mobile",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1a0406",
+  "theme_color": "#e50914",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
