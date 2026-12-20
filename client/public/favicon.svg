@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff3b47"/>
+      <stop offset="55%" stop-color="#e50914"/>
+      <stop offset="100%" stop-color="#8b060d"/>
+    </linearGradient>
+    <radialGradient id="snow" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </radialGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <rect x="6" y="6" width="116" height="116" rx="23" fill="none" stroke="#ffffff" stroke-width="3" stroke-opacity="0.75"/>
+  <!-- Snowball emblem -->
+  <circle cx="64" cy="68" r="34" fill="url(#snow)"/>
+  <circle cx="52" cy="56" r="8" fill="#ffffff" fill-opacity="0.8"/>
+  <!-- Subtle snowflake sparkle -->
+  <path d="M64 14 L67 24 L77 24 L69 30 L72 40 L64 34 L56 40 L59 30 L51 24 L61 24 Z" fill="#fbbf24"/>
+  <!-- Bold GB stamp -->
+  <text x="64" y="76" font-family="Arial Black, sans-serif" font-size="26" font-weight="900" text-anchor="middle" fill="#b20710" letter-spacing="-1">GB</text>
+</svg>

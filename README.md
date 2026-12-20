@@ -1,5 +1,7 @@
 # GOLA BAARI — 3D Multiplayer Christmas Snowball Arena
 
+**Live Demo:** https://gola-bari.vercel.app/
+
 A fast, browser-based 3D multiplayer snowball combat game built with **React**, **Three.js / React Three Fiber**, **Rapier Physics**, and **Node.js + Socket.IO** — featuring a festive **Netflix-inspired Red & White Christmas UI**, real rigged humanoid animations, ballistic crosshair aiming, and cross-platform desktop + mobile touch controls.
 
 ## Key Features
