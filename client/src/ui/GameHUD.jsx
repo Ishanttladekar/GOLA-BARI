@@ -29,7 +29,9 @@ export default function GameHUD({
 }) {
   const [joyPos, setJoyPos] = useState({ x: 0, y: 0 });
   const joyOrigin = useRef(null);
+  const joyTouchId = useRef(null);
   const lookOrigin = useRef(null);
+  const lookTouchId = useRef(null);
 
   const health = Math.round((localPlayer?.health ?? 100) * 100) / 100;
   const ammo = localPlayer?.ammo ?? MATCH_CONFIG.MAX_SNOWBALLS;
@@ -37,13 +39,25 @@ export default function GameHUD({
   const skatingSec = Math.ceil((localPlayer?.skatingRemainingMs || 0) / 1000);
   const respawnSec = Math.ceil((localPlayer?.respawnInMs || 0) / 1000);
 
+  const findTouchById = (touchList, id) => {
+    for (let i = 0; i < touchList.length; i++) {
+      if (touchList[i].identifier === id) return touchList[i];
+    }
+    return null;
+  };
+
+  // Multi-touch safe joystick: tracks ONLY its own finger identifier!
   const handleJoyStart = (e) => {
-    const t = e.touches[0];
+    if (joyTouchId.current !== null) return;
+    const t = e.changedTouches[0];
+    if (!t) return;
+    joyTouchId.current = t.identifier;
     joyOrigin.current = { x: t.clientX, y: t.clientY };
   };
   const handleJoyMove = (e) => {
-    if (!joyOrigin.current || !touchInputRef?.current) return;
-    const t = e.touches[0];
+    if (joyTouchId.current === null || !joyOrigin.current || !touchInputRef?.current) return;
+    const t = findTouchById(e.touches, joyTouchId.current);
+    if (!t) return;
     const dx = t.clientX - joyOrigin.current.x;
     const dy = t.clientY - joyOrigin.current.y;
     const maxR = 40;
@@ -55,7 +69,10 @@ export default function GameHUD({
     touchInputRef.current.moveX = nx;
     touchInputRef.current.moveY = -ny;
   };
-  const handleJoyEnd = () => {
+  const handleJoyEnd = (e) => {
+    if (joyTouchId.current === null) return;
+    if (!findTouchById(e.changedTouches, joyTouchId.current)) return;
+    joyTouchId.current = null;
     joyOrigin.current = null;
     setJoyPos({ x: 0, y: 0 });
     if (touchInputRef?.current) {
@@ -64,18 +81,26 @@ export default function GameHUD({
     }
   };
 
+  // Multi-touch safe camera look: tracks ONLY its own finger identifier!
   const handleLookStart = (e) => {
-    const t = e.touches[0];
+    if (lookTouchId.current !== null) return;
+    const t = e.changedTouches[0];
+    if (!t) return;
+    lookTouchId.current = t.identifier;
     lookOrigin.current = { x: t.clientX, y: t.clientY };
   };
   const handleLookMove = (e) => {
-    if (!lookOrigin.current || !touchInputRef?.current) return;
-    const t = e.touches[0];
+    if (lookTouchId.current === null || !lookOrigin.current || !touchInputRef?.current) return;
+    const t = findTouchById(e.touches, lookTouchId.current);
+    if (!t) return;
     touchInputRef.current.lookDeltaX += t.clientX - lookOrigin.current.x;
     touchInputRef.current.lookDeltaY += t.clientY - lookOrigin.current.y;
     lookOrigin.current = { x: t.clientX, y: t.clientY };
   };
-  const handleLookEnd = () => {
+  const handleLookEnd = (e) => {
+    if (lookTouchId.current === null) return;
+    if (!findTouchById(e.changedTouches, lookTouchId.current)) return;
+    lookTouchId.current = null;
     lookOrigin.current = null;
   };
 
@@ -550,7 +575,7 @@ export default function GameHUD({
               />
             </div>
 
-            {/* Camera Look / Aim Swipe Area */}
+            {/* Camera Look / Aim Swipe Area (full side zone so thumb never slips out!) */}
             <div
               onTouchStart={handleLookStart}
               onTouchMove={handleLookMove}
@@ -558,10 +583,10 @@ export default function GameHUD({
               onTouchCancel={handleLookEnd}
               style={{
                 position: 'absolute',
-                top: 66,
+                top: 60,
+                bottom: 0,
                 [isLefty ? 'left' : 'right']: 0,
-                width: '55%',
-                height: '66%',
+                width: '58%',
                 pointerEvents: 'auto',
                 touchAction: 'none',
               }}
